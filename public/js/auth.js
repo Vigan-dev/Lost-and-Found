@@ -11,25 +11,6 @@ function showStatus(element, message, state = "info") {
   element.dataset.state = state;
 }
 
-async function requestJson(url, options) {
-  let response;
-  try {
-    response = await fetch(url, options);
-  } catch {
-    throw new Error("S’mund të lidhemi me serverin. Provo sërish.");
-  }
-
-  if (response.status === 204) {
-    return null;
-  }
-
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
-    throw new Error(data?.message || "Kërkesa nuk u përfundua. Provo sërish.");
-  }
-  return data;
-}
-
 function updatePasswordVisibility(reveal) {
   const action = reveal ? "Fshih" : "Shfaq";
   for (const input of passwordInputs) {
@@ -97,6 +78,9 @@ function showSession(user, focus = false) {
   const heading = session.querySelector("h2");
   const email = session.querySelector(".auth-email");
   const status = session.querySelector(".auth-status");
+  updateAccountLink(user);
+  document.getElementById("auth-title").textContent = user ? "Profili im" : "Hyr në llogari";
+  document.title = user ? "Profili im | Lost and Found" : "Hyr | Lost and Found";
   guest.hidden = Boolean(user);
   session.hidden = !user;
   heading.textContent = user ? `Mirë se erdhe, ${user.name}` : "";
@@ -123,7 +107,7 @@ if (!isRegistration) {
     }
   });
 
-  requestJson("/api/auth/session")
+  initialSession
     .then(({ user }) => {
       if (user && !authSubmit.disabled) {
         showSession(user);

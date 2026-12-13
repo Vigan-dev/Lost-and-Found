@@ -1,6 +1,46 @@
+async function requestJson(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error("S’mund të lidhemi me serverin. Provo sërish.");
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    const error = new Error(data?.message || "Kërkesa nuk u përfundua. Provo sërish.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
 const siteHeader = document.querySelector(".site-header");
 const menuToggle = document.querySelector(".menu-toggle");
 const siteNav = document.querySelector(".site-nav");
+const accountLink = document.querySelector("[data-account-link]");
+const initialSession = requestJson("/api/auth/session");
+
+function updateAccountLink(user) {
+  if (accountLink) {
+    accountLink.textContent = user ? "Profili im" : "Hyr";
+    accountLink.href = user ? "login.html#profili" : "login.html";
+  }
+}
+
+initialSession
+  .then(({ user }) => {
+    if (user) {
+      updateAccountLink(user);
+    }
+  })
+  .catch(() => {
+    // Keep guest navigation when the session cannot be verified.
+  });
 
 if (siteHeader && menuToggle && siteNav) {
   const mobileMenu = window.matchMedia("(max-width: 52rem)");
@@ -35,13 +75,12 @@ if (registrationNotice) {
   if (pageUrl.searchParams.get("regjistruar") === "1") {
     pageUrl.searchParams.delete("regjistruar");
     window.history.replaceState(null, "", pageUrl);
-    fetch("/api/auth/session")
-      .then((response) => response.ok ? response.json() : null)
-      .then((session) => {
-        if (session?.user) {
+    initialSession
+      .then(({ user }) => {
+        if (user) {
           registrationNotice.hidden = false;
           registrationNotice.querySelector("p").textContent =
-            `Llogaria u krijua. Mirë se erdhe, ${session.user.name}!`;
+            `Llogaria u krijua. Mirë se erdhe, ${user.name}!`;
         }
       })
       .catch(() => {
