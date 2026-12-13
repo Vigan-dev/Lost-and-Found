@@ -30,8 +30,7 @@ async function requestJson(url, options) {
   return data;
 }
 
-passwordToggle.addEventListener("click", () => {
-  const reveal = passwordInputs[0].type === "password";
+function updatePasswordVisibility(reveal) {
   const action = reveal ? "Fshih" : "Shfaq";
   for (const input of passwordInputs) {
     input.type = reveal ? "text" : "password";
@@ -40,6 +39,10 @@ passwordToggle.addEventListener("click", () => {
   passwordToggle.textContent = action;
   const label = isRegistration ? "fjalëkalimet" : "fjalëkalimin";
   passwordToggle.setAttribute("aria-label", `${action} ${label}`);
+}
+
+passwordToggle.addEventListener("click", () => {
+  updatePasswordVisibility(passwordInputs[0].type === "password");
 });
 
 function checkConfirmation() {
@@ -75,8 +78,9 @@ authForm.addEventListener("submit", async (event) => {
       body: JSON.stringify(fields),
     });
     authForm.reset();
+    updatePasswordVisibility(false);
     if (isRegistration) {
-      window.location.assign("login.html?regjistruar=1");
+      window.location.assign("index.html?regjistruar=1");
     } else {
       showSession(data.user, true);
     }
@@ -104,11 +108,6 @@ function showSession(user, focus = false) {
 }
 
 if (!isRegistration) {
-  if (new URLSearchParams(window.location.search).get("regjistruar") === "1") {
-    showStatus(authStatus, "Llogaria u krijua. Tani mund të hysh.");
-    window.history.replaceState(null, "", window.location.pathname);
-  }
-
   const logout = document.querySelector(".auth-logout");
   logout.addEventListener("click", async () => {
     const status = document.querySelector(".auth-session .auth-status");

@@ -66,6 +66,33 @@ function cookieOptions(request) {
   return { httpOnly: true, sameSite: "strict", secure: request.secure, path: "/" };
 }
 
+function withTransaction(operation) {
+  database.exec("BEGIN");
+  try {
+    const result = operation();
+    database.exec("COMMIT");
+    return result;
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+function createSession(request, userId) {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const now = Date.now();
+
+  deleteExpired.run(now);
+  deleteSession.run(getTokenHash(request));
+  addSession.run(tokenHash, userId, now + sessionLifetime);
+  return token;
+}
+
+function setSessionCookie(request, response, token) {
+  response.cookie(sessionCookie, token, { ...cookieOptions(request), maxAge: sessionLifetime });
+}
+
 const router = express.Router();
 const authLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -98,11 +125,15 @@ router.post("/register", authLimit, async (request, response) => {
 
   const salt = randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(password, salt);
-  const result = addUser.run(fullName, address, salt, passwordHash.toString("hex"));
-  if (result.changes === 0) {
+  const token = withTransaction(() => {
+    const result = addUser.run(fullName, address, salt, passwordHash.toString("hex"));
+    return result.changes === 0 ? null : createSession(request, result.lastInsertRowid);
+  });
+  if (!token) {
     return response.status(409).json({ message: "Ky email është regjistruar tashmë. Mund të hysh me të." });
   }
 
+  setSessionCookie(request, response, token);
   response.status(201).json({ message: "Llogaria u krijua." });
 });
 
@@ -120,21 +151,8 @@ router.post("/login", authLimit, async (request, response) => {
     return response.status(401).json(loginError);
   }
 
-  const token = randomBytes(32).toString("hex");
-  const tokenHash = createHash("sha256").update(token).digest("hex");
-  const now = Date.now();
-  database.exec("BEGIN");
-  try {
-    deleteExpired.run(now);
-    deleteSession.run(getTokenHash(request));
-    addSession.run(tokenHash, user.id, now + sessionLifetime);
-    database.exec("COMMIT");
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
-  }
-
-  response.cookie(sessionCookie, token, { ...cookieOptions(request), maxAge: sessionLifetime });
+  const token = withTransaction(() => createSession(request, user.id));
+  setSessionCookie(request, response, token);
   response.json({ user: { name: user.name, email: user.email } });
 });
 

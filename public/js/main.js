@@ -28,6 +28,28 @@ if (siteHeader && menuToggle && siteNav) {
   });
 }
 
+const registrationNotice = document.querySelector(".registration-notice");
+
+if (registrationNotice) {
+  const pageUrl = new URL(window.location.href);
+  if (pageUrl.searchParams.get("regjistruar") === "1") {
+    pageUrl.searchParams.delete("regjistruar");
+    window.history.replaceState(null, "", pageUrl);
+    fetch("/api/auth/session")
+      .then((response) => response.ok ? response.json() : null)
+      .then((session) => {
+        if (session?.user) {
+          registrationNotice.hidden = false;
+          registrationNotice.querySelector("p").textContent =
+            `Llogaria u krijua. Mirë se erdhe, ${session.user.name}!`;
+        }
+      })
+      .catch(() => {
+        registrationNotice.hidden = true;
+      });
+  }
+}
+
 const tipsSlider = document.querySelector("[data-slider]");
 
 if (tipsSlider) {
