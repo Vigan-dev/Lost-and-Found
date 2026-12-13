@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hyr | Lost and Found</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/auth.css">
     <script src="js/main.js" defer></script>
+    <script src="js/auth.js" defer></script>
   </head>
-  <body>
+  <body class="auth-page">
     <header class="site-header">
       <nav class="site-nav" aria-label="Navigimi kryesor">
         <a href="index.html">Ballina</a>
@@ -17,8 +19,42 @@
         <a href="register.html">Regjistrohu</a>
       </nav>
     </header>
-    <main>
-      <h1>Hyr</h1>
+    <main id="permbajtja" class="auth-layout" tabindex="-1">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div class="auth-intro">
+          <h1 id="auth-title">Hyr në llogari</h1>
+        </div>
+        <div class="auth-content">
+          <div class="auth-guest">
+            <form class="auth-form" method="post" action="/api/auth/login" data-auth="login">
+              <div class="auth-field">
+                <label for="login-email">Emaili</label>
+                <input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+              </div>
+              <div class="auth-field">
+                <label for="login-password">Fjalëkalimi</label>
+                <div class="auth-password">
+                  <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+                  <button class="auth-toggle" type="button" aria-controls="login-password"
+                    aria-label="Shfaq fjalëkalimin">Shfaq</button>
+                </div>
+              </div>
+              <p class="auth-status" role="status"></p>
+              <button class="auth-button" type="submit">Hyr</button>
+            </form>
+            <p class="auth-alternate">S’ke ende llogari? <a href="register.html">Regjistrohu</a></p>
+          </div>
+          <div class="auth-session" hidden>
+            <h2 tabindex="-1"></h2>
+            <p class="auth-email"></p>
+            <p class="auth-status" role="status"></p>
+            <div class="auth-session-actions">
+              <a class="auth-button" href="njoftimet.html">Shiko njoftimet</a>
+              <button class="auth-logout" type="button">Dil nga llogaria</button>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </body>
 </html>

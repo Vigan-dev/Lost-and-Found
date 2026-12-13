@@ -1,15 +1,22 @@
 const express = require("express");
 const path = require("node:path");
+const auth = require("./auth");
 
 const app = express();
-const port = process.env.PORT || 3000;
+const port = Number(process.env.PORT ?? 3000);
 
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });
 });
 
+app.use("/api/auth", auth);
 app.use(express.static(path.join(__dirname, "public")));
 
-app.listen(port, "127.0.0.1", () => {
-  console.log(`Lost and Found: http://127.0.0.1:${port}`);
+const server = app.listen(port, "127.0.0.1");
+server.on("listening", () => {
+  console.log(`Lost and Found: http://127.0.0.1:${server.address().port}`);
+});
+server.on("error", (error) => {
+  console.error(`Serveri nuk u hap: ${error.message}`);
+  process.exitCode = 1;
 });
