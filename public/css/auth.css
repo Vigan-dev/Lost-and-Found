@@ -13,6 +13,7 @@
   display: flex;
   align-items: stretch;
   max-width: 57rem;
+  min-block-size: 37rem;
   margin-inline: auto;
   overflow: hidden;
   border: 1px solid var(--line, #c8cfd1);
@@ -192,6 +193,7 @@
 @media (max-width: 40rem) {
   .auth-card {
     flex-direction: column;
+    min-block-size: auto;
   }
 
   .auth-intro {
