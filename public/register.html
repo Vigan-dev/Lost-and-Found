@@ -4,22 +4,38 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Regjistrohu | Lost and Found</title>
+    <link rel="icon" href="images/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/auth.css">
     <script src="js/main.js" defer></script>
     <script src="js/auth.js" defer></script>
   </head>
   <body class="auth-page">
+    <a class="skip-link" href="#permbajtja">Kalo te përmbajtja</a>
     <header class="site-header">
-      <nav class="site-nav" aria-label="Navigimi kryesor">
-        <a href="index.html">Ballina</a>
-        <a href="njoftimet.html">Njoftimet</a>
-        <a href="raporto.html">Raporto një send</a>
-        <a href="login.html">Hyr</a>
-        <a href="register.html">Regjistrohu</a>
-      </nav>
+      <div class="site-shell header-layout">
+        <a class="site-brand" href="index.html">
+          <img src="images/logo.svg" width="44" height="44" alt="">
+          <span>Lost and Found</span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>
+          <span class="menu-icon" aria-hidden="true"></span>
+          Menyja
+        </button>
+        <nav id="site-nav" class="site-nav" aria-label="Navigimi kryesor">
+          <div class="nav-main">
+            <a href="index.html">Ballina</a>
+            <a href="njoftimet.html">Njoftimet</a>
+            <a href="raporto.html">Raporto një send</a>
+          </div>
+          <div class="nav-account">
+            <a href="login.html">Hyr</a>
+            <a href="register.html" class="nav-register" aria-current="page">Regjistrohu</a>
+          </div>
+        </nav>
+      </div>
     </header>
-    <main id="permbajtja" class="auth-layout" tabindex="-1">
+    <main id="permbajtja" class="site-shell page-layout auth-layout" tabindex="-1">
       <section class="auth-card" aria-labelledby="auth-title">
         <div class="auth-intro">
           <h1 id="auth-title">Krijo llogari</h1>
