@@ -27,3 +27,31 @@ if (siteHeader && menuToggle && siteNav) {
     }
   });
 }
+
+const tipsSlider = document.querySelector("[data-slider]");
+
+if (tipsSlider) {
+  const slides = [...tipsSlider.querySelectorAll(".tip-slide")];
+  const counter = tipsSlider.querySelector(".slider-count");
+  const controls = tipsSlider.querySelector(".slider-controls");
+  let index = 0;
+
+  function showSlide() {
+    slides.forEach((slide, position) => {
+      slide.hidden = position !== index;
+    });
+    counter.textContent = `${index + 1} / ${slides.length}`;
+  }
+
+  showSlide();
+  controls.hidden = false;
+  tipsSlider.setAttribute("data-slider-ready", "");
+  controls.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-slide-by]");
+    if (button) {
+      const step = Number(button.dataset.slideBy);
+      index = (index + step + slides.length) % slides.length;
+      showSlide();
+    }
+  });
+}

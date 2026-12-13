@@ -34,12 +34,40 @@
       </div>
     </header>
     <main id="permbajtja" class="site-shell page-layout" tabindex="-1">
-      <h1>Lost and Found</h1>
-      <p>Kërko ose raporto sende të humbura dhe të gjetura në fakultet.</p>
-      <div class="page-actions">
-        <a href="njoftimet.html">Shiko njoftimet</a>
-        <a href="raporto.html">Raporto një send</a>
-      </div>
+      <section class="home-hero" aria-labelledby="home-title">
+        <div class="hero-copy">
+          <h1 id="home-title">Ke humbur diçka në fakultet?</h1>
+          <p>Shiko nëse dikush e ka gjetur. Nëse gjen një send që i përket dikujt tjetër, raportoje këtu.</p>
+          <div class="page-actions">
+            <a class="button button-primary" href="njoftimet.html">Shiko njoftimet</a>
+            <a class="button button-on-dark" href="raporto.html">Raporto një send</a>
+          </div>
+        </div>
+        <section class="search-tips" aria-labelledby="tips-title" data-slider>
+          <h2 id="tips-title">Ku të kërkosh</h2>
+          <div class="tips-list" aria-live="polite">
+            <article class="tip-slide">
+              <h3>Në sallën e ligjëratës</h3>
+              <p>Kontrollo bankën ku u ule dhe pyet njeriun që ishte pranë teje.</p>
+            </article>
+            <article class="tip-slide">
+              <h3>Në bibliotekë</h3>
+              <p>Nëse e ke përdorur sallën e leximit, pyet a e ka dorëzuar dikush te sporteli.</p>
+            </article>
+            <article class="tip-slide">
+              <h3>Te recepsioni</h3>
+              <p>Trego çfarë të ka humbur dhe ku mendon se e ke lënë. Mund ta kenë dorëzuar aty.</p>
+            </article>
+          </div>
+          <div class="slider-controls" hidden>
+            <span class="slider-count"></span>
+            <div class="slider-buttons">
+              <button type="button" data-slide-by="-1" aria-label="Këshilla e mëparshme"><span aria-hidden="true">‹</span></button>
+              <button type="button" data-slide-by="1" aria-label="Këshilla tjetër"><span aria-hidden="true">›</span></button>
+            </div>
+          </div>
+        </section>
+      </section>
     </main>
   </body>
 </html>
