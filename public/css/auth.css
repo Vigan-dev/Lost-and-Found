@@ -57,24 +57,15 @@
 }
 
 .auth-form,
+.auth-fields,
 .auth-field {
   display: flex;
   flex-direction: column;
 }
 
-.auth-form {
-  gap: 1rem;
-}
-
+.auth-form,
 .auth-fields {
-  display: flex;
-  flex-wrap: wrap;
   gap: 1rem;
-}
-
-.auth-fields .auth-field {
-  flex: 1 1 calc(50% - 0.5rem);
-  min-width: 0;
 }
 
 .auth-field {
@@ -217,10 +208,6 @@
 @media (max-width: 40rem) {
   .auth-card {
     min-block-size: auto;
-  }
-
-  .auth-fields .auth-field {
-    flex-basis: 100%;
   }
 }
 
