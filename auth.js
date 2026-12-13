@@ -1,20 +1,10 @@
 const { createHash, randomBytes, scrypt, timingSafeEqual } = require("node:crypto");
-const { mkdirSync } = require("node:fs");
-const path = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
 const { promisify } = require("node:util");
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
+const { database, withTransaction } = require("./database");
 
-const defaultDatabase = path.join(__dirname, "data", "lost-found.sqlite");
-const databasePath = process.env.LOST_FOUND_DB || defaultDatabase;
-if (databasePath !== ":memory:") {
-  mkdirSync(path.dirname(databasePath), { recursive: true });
-}
-
-const database = new DatabaseSync(databasePath);
 database.exec(`
-  PRAGMA busy_timeout = 5000;
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
@@ -38,7 +28,7 @@ const addSession = database.prepare("INSERT INTO sessions VALUES (?, ?, ?)");
 const deleteSession = database.prepare("DELETE FROM sessions WHERE token_hash = ?");
 const deleteExpired = database.prepare("DELETE FROM sessions WHERE expires_at <= ?");
 const findSessionUser = database.prepare(`
-  SELECT users.name, users.email FROM sessions
+  SELECT users.id, users.name, users.email FROM sessions
   JOIN users ON users.id = sessions.user_id
   WHERE sessions.token_hash = ? AND sessions.expires_at > ?
 `);
@@ -62,20 +52,12 @@ function getTokenHash(request) {
   return match ? createHash("sha256").update(match[1]).digest("hex") : null;
 }
 
-function cookieOptions(request) {
-  return { httpOnly: true, sameSite: "strict", secure: request.secure, path: "/" };
+function getSessionUser(request) {
+  return findSessionUser.get(getTokenHash(request), Date.now());
 }
 
-function withTransaction(operation) {
-  database.exec("BEGIN");
-  try {
-    const result = operation();
-    database.exec("COMMIT");
-    return result;
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
-  }
+function cookieOptions(request) {
+  return { httpOnly: true, sameSite: "strict", secure: request.secure, path: "/" };
 }
 
 function createSession(request, userId) {
@@ -157,8 +139,8 @@ router.post("/login", authLimit, async (request, response) => {
 });
 
 router.get("/session", (request, response) => {
-  const user = findSessionUser.get(getTokenHash(request), Date.now());
-  response.json({ user: user || null });
+  const user = getSessionUser(request);
+  response.json({ user: user ? { name: user.name, email: user.email } : null });
 });
 
 router.delete("/session", (request, response) => {
@@ -176,4 +158,4 @@ router.use((error, _request, response, _next) => {
   response.status(500).json({ message: "Pati një problem me serverin. Provo sërish." });
 });
 
-module.exports = router;
+module.exports = { authRouter: router, getSessionUser };

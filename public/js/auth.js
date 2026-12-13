@@ -1,5 +1,6 @@
 const authForm = document.querySelector(".auth-form");
 const isRegistration = authForm.dataset.auth === "register";
+const returnToReport = new URLSearchParams(window.location.search).get("vazhdo") === "raporto";
 const authStatus = authForm.querySelector(".auth-status");
 const authSubmit = authForm.querySelector('button[type="submit"]');
 const passwordToggle = authForm.querySelector(".auth-toggle");
@@ -63,7 +64,7 @@ authForm.addEventListener("submit", async (event) => {
     if (isRegistration) {
       window.location.assign("index.html?regjistruar=1");
     } else {
-      showSession(data.user, true);
+      finishLogin(data.user, true);
     }
   } catch (error) {
     showStatus(authStatus, error.message, "error");
@@ -91,6 +92,14 @@ function showSession(user, focus = false) {
   }
 }
 
+function finishLogin(user, focus = false) {
+  if (returnToReport) {
+    window.location.assign("raporto.html");
+  } else {
+    showSession(user, focus);
+  }
+}
+
 if (!isRegistration) {
   const logout = document.querySelector(".auth-logout");
   logout.addEventListener("click", async () => {
@@ -110,7 +119,7 @@ if (!isRegistration) {
   initialSession
     .then(({ user }) => {
       if (user && !authSubmit.disabled) {
-        showSession(user);
+        finishLogin(user);
       }
     })
     .catch((error) => showStatus(authStatus, error.message, "error"));

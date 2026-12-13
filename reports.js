@@ -1,0 +1,196 @@
+const express = require("express");
+const { getSessionUser } = require("./auth");
+const { database, withTransaction } = require("./database");
+
+database.exec(`
+  CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY,
+    owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('lost', 'found')),
+    title TEXT NOT NULL,
+    location TEXT NOT NULL,
+    incident_date TEXT NOT NULL,
+    description TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (owner_id, request_id)
+  );
+  CREATE TABLE IF NOT EXISTS report_photos (
+    report_id INTEGER PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+    mime_type TEXT NOT NULL,
+    content BLOB NOT NULL
+  );
+`);
+
+const insertReport = database.prepare(`
+  INSERT INTO reports (owner_id, request_id, type, title, location, incident_date, description)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT (owner_id, request_id) DO NOTHING
+  RETURNING id
+`);
+
+const findExistingReport = database.prepare(`
+  SELECT reports.id,
+    type = ? AND title = ? AND location = ? AND incident_date = ? AND description = ?
+      AND report_photos.content IS ? AS matches
+  FROM reports
+  LEFT JOIN report_photos ON report_photos.report_id = reports.id
+  WHERE owner_id = ? AND request_id = ?
+`);
+
+const insertPhoto = database.prepare(`
+  INSERT INTO report_photos (report_id, mime_type, content) VALUES (?, ?, ?)
+`);
+
+const findOwnedPhoto = database.prepare(`
+  SELECT report_photos.mime_type, report_photos.content
+  FROM report_photos
+  JOIN reports ON reports.id = report_photos.report_id
+  WHERE reports.id = ? AND reports.owner_id = ?
+`);
+
+const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const maxPhotoBytes = 5 * 1024 * 1024;
+const maxEncodedPhoto = Math.ceil(maxPhotoBytes / 3) * 4;
+const pngHeader = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const jpegHeader = Buffer.from([255, 216, 255]);
+
+function reportText(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function isValidDate(value) {
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Tirane" });
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value && value <= today;
+}
+
+function readPhoto(encoded) {
+  if (typeof encoded !== "string" || !encoded) {
+    return null;
+  }
+  const bytes = Buffer.from(encoded, "base64");
+  return bytes.toString("base64") === encoded ? bytes : null;
+}
+
+function photoMimeType(bytes) {
+  if (bytes.subarray(0, pngHeader.length).equals(pngHeader)) {
+    return "image/png";
+  }
+  if (bytes.subarray(0, jpegHeader.length).equals(jpegHeader)) {
+    return "image/jpeg";
+  }
+  if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") {
+    return "image/webp";
+  }
+  return null;
+}
+
+function reportResult(id, hasPhoto) {
+  return hasPhoto ? { id, photoUrl: `/api/njoftimet/${id}/foto` } : { id };
+}
+
+function requireReportUser(request, response, next) {
+  response.set("Cache-Control", "no-store");
+  const user = getSessionUser(request);
+  if (!user) {
+    return response.status(401).json({ message: "Hyr në llogari për të përdorur raportimet." });
+  }
+  response.locals.reportUser = user;
+  next();
+}
+
+const router = express.Router();
+
+router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, response) => {
+  const user = response.locals.reportUser;
+  const input = request.body || {};
+  const requestId = reportText(input.requestId).toLowerCase();
+  const type = input.type;
+  const title = reportText(input.title);
+  const location = reportText(input.location);
+  const date = reportText(input.date);
+  const description = reportText(input.description);
+
+  if (!requestIdPattern.test(requestId)) {
+    return response.status(400).json({ message: "Raportimi nuk është i vlefshëm. Rifresko faqen dhe provo përsëri." });
+  }
+  if (type !== "lost" && type !== "found") {
+    return response.status(400).json({ message: "Zgjidh nëse e ke humbur ose e ke gjetur sendin." });
+  }
+  if (!title || title.length > 100) {
+    return response.status(400).json({ message: "Shkruaj emrin e sendit me deri në 100 karaktere." });
+  }
+  if (!location || location.length > 140) {
+    return response.status(400).json({ message: "Shkruaj vendin me deri në 140 karaktere." });
+  }
+  if (!isValidDate(date)) {
+    return response.status(400).json({ message: "Zgjidh një datë të vlefshme deri në ditën e sotme." });
+  }
+  if (!description || description.length > 600) {
+    return response.status(400).json({ message: "Shkruaj një përshkrim me deri në 600 karaktere." });
+  }
+
+  if (typeof input.photo === "string" && input.photo.length > maxEncodedPhoto) {
+    return response.status(413).json({ message: "Fotoja duhet të jetë deri në 5 MB." });
+  }
+  const photo = input.photo == null ? null : readPhoto(input.photo);
+  if (photo && photo.length > maxPhotoBytes) {
+    return response.status(413).json({ message: "Fotoja duhet të jetë deri në 5 MB." });
+  }
+  const mimeType = photo ? photoMimeType(photo) : null;
+  if (input.photo != null && !mimeType) {
+    return response.status(400).json({ message: "Zgjidh një foto JPG, PNG ose WebP." });
+  }
+
+  const values = [type, title, location, date, description];
+  const report = withTransaction(() => {
+    const created = insertReport.get(user.id, requestId, ...values);
+    if (created && photo) {
+      insertPhoto.run(created.id, mimeType, photo);
+    }
+    return created;
+  });
+  if (report) {
+    return response.status(201).json(reportResult(report.id, Boolean(photo)));
+  }
+
+  const existing = findExistingReport.get(...values, photo, user.id, requestId);
+  if (existing?.matches) {
+    return response.json(reportResult(existing.id, Boolean(photo)));
+  }
+
+  response.status(409).json({ message: "Kjo kërkesë është përdorur për një raportim tjetër. Rifresko faqen dhe provo përsëri." });
+});
+
+router.get("/:id/foto", requireReportUser, (request, response) => {
+  const id = Number(request.params.id);
+  const photo = Number.isSafeInteger(id) && id > 0
+    ? findOwnedPhoto.get(id, response.locals.reportUser.id) : null;
+  if (!photo) {
+    return response.sendStatus(404);
+  }
+
+  response.set({
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  });
+  response.type(photo.mime_type).send(Buffer.from(photo.content));
+});
+
+router.use((error, _request, response, _next) => {
+  if (error.status === 413) {
+    return response.status(413).json({ message: "Fotoja duhet të jetë deri në 5 MB." });
+  }
+  if (error.status === 400) {
+    return response.status(error.status).json({ message: "Të dhënat e raportimit nuk janë të vlefshme." });
+  }
+
+  console.error(error);
+  response.status(500).json({ message: "Raportimi nuk u ruajt. Provo përsëri." });
+});
+
+module.exports = router;
