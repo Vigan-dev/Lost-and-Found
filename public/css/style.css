@@ -1,0 +1,49 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f7fb;
+  color: #182337;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid #dce3ed;
+}
+
+.site-nav,
+main {
+  width: min(100% - 2rem, 64rem);
+  margin-inline: auto;
+}
+
+.site-nav,
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.site-nav {
+  padding-block: 0.75rem;
+}
+
+main {
+  padding-block: 2rem;
+}
+
+.site-nav a,
+.page-actions a {
+  border-radius: 0.375rem;
+  color: #174593;
+  padding: 0.5rem 0.75rem;
+}
+
+.site-nav a[aria-current="page"],
+.page-actions a {
+  background: #e1ebff;
+}
