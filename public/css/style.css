@@ -83,11 +83,13 @@ body {
   transition: transform 160ms ease-out;
 }
 
-.site-brand span {
+.site-brand span,
+.nav-main a span {
   position: relative;
 }
 
-.site-brand span::after {
+.site-brand span::after,
+.nav-main a span::after {
   position: absolute;
   inset: auto 0 -0.18em;
   height: 2px;
@@ -103,7 +105,8 @@ body {
   transform: translateY(-2px);
 }
 
-.site-brand:is(:hover, :focus-visible, :active) span::after {
+.site-brand:is(:hover, :focus-visible, :active) span::after,
+.nav-main a:is(:hover, :focus-visible, [aria-current="page"]) span::after {
   transform: scaleX(1);
 }
 
@@ -145,17 +148,21 @@ body {
 }
 
 .site-nav .nav-register {
-  background: var(--accent);
+  background: var(--surface);
   border-color: var(--ink);
 }
 
-.site-nav .nav-register:hover {
-  background: var(--accent-hover);
+.nav-main a[aria-current="page"] span::after {
+  background: var(--accent);
 }
 
-.site-nav .nav-register[aria-current="page"] {
+.site-nav .nav-register:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.site-nav .nav-register:is(:active, [aria-current="page"]) {
+  background: var(--accent);
 }
 
 .menu-toggle {
@@ -448,6 +455,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .site-brand img,
   .site-brand span::after,
+  .nav-main a span::after,
   .site-nav a,
   .menu-toggle {
     transition: none;

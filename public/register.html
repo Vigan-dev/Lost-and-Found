@@ -24,9 +24,9 @@
         </button>
         <nav id="site-nav" class="site-nav" aria-label="Navigimi kryesor">
           <div class="nav-main">
-            <a href="index.html">Ballina</a>
-            <a href="njoftimet.html">Njoftimet</a>
-            <a href="raporto.html">Raporto një send</a>
+            <a href="index.html"><span>Ballina</span></a>
+            <a href="njoftimet.html"><span>Njoftimet</span></a>
+            <a href="raporto.html"><span>Raporto një send</span></a>
           </div>
           <div class="nav-account">
             <a href="login.html">Hyr</a>
@@ -39,31 +39,35 @@
       <section class="auth-card" aria-labelledby="auth-title">
         <div class="auth-intro">
           <h1 id="auth-title">Krijo llogari</h1>
-          <p>Përdor llogarinë tënde për të raportuar sende të humbura dhe të gjetura në fakultet.</p>
+          <img src="images/logo.svg" width="72" height="72" alt="">
         </div>
         <div class="auth-content">
           <form class="auth-form" method="post" action="/api/auth/register" data-auth="register">
-            <div class="auth-field">
-              <label for="register-name">Emri dhe mbiemri</label>
-              <input id="register-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required>
-            </div>
-            <div class="auth-field">
-              <label for="register-email">Emaili</label>
-              <input id="register-email" name="email" type="email" autocomplete="email" maxlength="254" required>
-            </div>
-            <div class="auth-field">
-              <label for="register-password">Fjalëkalimi</label>
-              <div class="auth-password">
-                <input id="register-password" name="password" type="password" autocomplete="new-password"
-                  minlength="15" maxlength="128" aria-describedby="password-hint" required>
-                <button class="auth-toggle" type="button" aria-controls="register-password register-confirm"
-                  aria-label="Shfaq fjalëkalimet">Shfaq</button>
+            <div class="auth-fields">
+              <div class="auth-field">
+                <label for="register-name">Emri dhe mbiemri</label>
+                <input id="register-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required>
               </div>
-              <p id="password-hint">Përdor të paktën 15 karaktere.</p>
-            </div>
-            <div class="auth-field">
-              <label for="register-confirm">Konfirmo fjalëkalimin</label>
-              <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" required>
+              <div class="auth-field">
+                <label for="register-email">Emaili</label>
+                <input id="register-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+              </div>
+              <div class="auth-field">
+                <div class="auth-field-heading">
+                  <label for="register-password">Fjalëkalimi</label>
+                  <span id="password-hint">Të paktën 15 karaktere</span>
+                </div>
+                <div class="auth-password">
+                  <input id="register-password" name="password" type="password" autocomplete="new-password"
+                    minlength="15" maxlength="128" aria-describedby="password-hint" required>
+                  <button class="auth-toggle" type="button" aria-controls="register-password register-confirm"
+                    aria-label="Shfaq fjalëkalimet">Shfaq</button>
+                </div>
+              </div>
+              <div class="auth-field">
+                <label for="register-confirm">Konfirmo fjalëkalimin</label>
+                <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" required>
+              </div>
             </div>
             <p class="auth-status" role="status"></p>
             <button class="auth-button" type="submit">Krijo llogari</button>

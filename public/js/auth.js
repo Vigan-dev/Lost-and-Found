@@ -36,6 +36,7 @@ passwordToggle.addEventListener("click", () => {
   for (const input of passwordInputs) {
     input.type = reveal ? "text" : "password";
   }
+  passwordToggle.dataset.showing = String(reveal);
   passwordToggle.textContent = action;
   const label = isRegistration ? "fjalëkalimet" : "fjalëkalimin";
   passwordToggle.setAttribute("aria-label", `${action} ${label}`);
