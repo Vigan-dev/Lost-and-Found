@@ -68,7 +68,7 @@ function fieldError(field) {
   const value = fieldValue(field);
   const minLength = field.inputs[0].minLength;
   if (!value) {
-    return missingMessages[field.name];
+    return field.inputs[0].required ? missingMessages[field.name] : "";
   }
   if (field.name === "email" && !emailPattern.test(value)) {
     return "Shkruaj një adresë emaili të vlefshme, p.sh. emri@shembull.com.";
@@ -124,9 +124,10 @@ authForm.addEventListener("submit", async (event) => {
 
   const fields = Object.fromEntries(new FormData(authForm));
   delete fields.confirm;
-  if (isRegistration) {
-    // A checked box is sent as "on"; the server expects true.
-    fields.terms = authForm.elements.terms.checked;
+  // A checked box is sent as "on" and an unchecked one not at all;
+  // the server expects true or false.
+  for (const checkbox of authForm.querySelectorAll('input[type="checkbox"]')) {
+    fields[checkbox.name] = checkbox.checked;
   }
   authSubmit.disabled = true;
   showStatus(authStatus, isRegistration ? "Po krijohet llogaria…" : "Po kontrollohen të dhënat…");

@@ -45,6 +45,7 @@ const findSessionUser = database.prepare(`
 
 const sessionCookie = "lost_found_session";
 const sessionLifetime = 8 * 60 * 60 * 1000;
+const rememberedLifetime = 30 * 24 * 60 * 60 * 1000;
 const scryptAsync = promisify(scrypt);
 const scryptOptions = { N: 2 ** 14, r: 8, p: 5, maxmem: 32 * 1024 * 1024 };
 const dummySalt = randomBytes(16).toString("hex");
@@ -75,19 +76,24 @@ function cookieOptions(request) {
   return { httpOnly: true, sameSite: "strict", secure: request.secure, path: "/" };
 }
 
-function createSession(request, userId) {
+// "Remember me" keeps the session for 30 days. Without it the cookie has no
+// maxAge, so the browser drops it when it closes, and the server ends the
+// session after 8 hours at the latest.
+function createSession(request, userId, remember = false) {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const now = Date.now();
+  const lifetime = remember ? rememberedLifetime : sessionLifetime;
 
   deleteExpired.run(now);
   deleteSession.run(getTokenHash(request));
-  addSession.run(tokenHash, userId, now + sessionLifetime);
+  addSession.run(tokenHash, userId, now + lifetime);
   return token;
 }
 
-function setSessionCookie(request, response, token) {
-  response.cookie(sessionCookie, token, { ...cookieOptions(request), maxAge: sessionLifetime });
+function setSessionCookie(request, response, token, remember = false) {
+  const options = cookieOptions(request);
+  response.cookie(sessionCookie, token, remember ? { ...options, maxAge: rememberedLifetime } : options);
 }
 
 const router = express.Router();
@@ -144,7 +150,7 @@ router.post("/register", authLimit, async (request, response) => {
 });
 
 router.post("/login", authLimit, async (request, response) => {
-  const { email, password } = request.body || {};
+  const { email, password, remember } = request.body || {};
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
   if (!address || address.length > 254 || typeof password !== "string" || !password || password.length > 128) {
     return response.status(400).json(loginError);
@@ -157,8 +163,9 @@ router.post("/login", authLimit, async (request, response) => {
     return response.status(401).json(loginError);
   }
 
-  const token = withTransaction(() => createSession(request, user.id));
-  setSessionCookie(request, response, token);
+  const rememberUser = remember === true;
+  const token = withTransaction(() => createSession(request, user.id, rememberUser));
+  setSessionCookie(request, response, token, rememberUser);
   response.json({ user: publicUser(user) });
 });
 
