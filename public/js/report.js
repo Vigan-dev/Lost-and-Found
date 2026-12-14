@@ -14,12 +14,85 @@ const removePhoto = document.getElementById("report-photo-remove");
 const savedPhoto = document.getElementById("report-saved-photo");
 const maxPhotoSize = 5 * 1024 * 1024;
 const allowedPhotoTypes = ["image/jpeg", "image/png", "image/webp"];
+const checkedFields = ["type", "title", "location", "date", "description"];
+const missingMessages = {
+  type: "Zgjidh nëse e ke humbur apo e ke gjetur sendin.",
+  title: "Shkruaj emrin e sendit, p.sh. Telefon.",
+  location: "Shkruaj ku e humbe ose ku e gjete sendin.",
+  date: "Zgjidh datën kur e humbe ose e gjete sendin.",
+  description: "Shkruaj një përshkrim të shkurtër të sendit.",
+};
 let pendingReport;
 let previewUrl;
 
 function updateReportStatus(element, message, state = "") {
   element.textContent = message;
   element.dataset.state = state;
+}
+
+// The radio buttons share one name, so a field can have several inputs.
+function fieldInputs(name) {
+  const field = reportForm.elements.namedItem(name);
+  return field instanceof RadioNodeList ? [...field] : [field];
+}
+
+// Our own messages replace the browser's validation popups.
+reportForm.noValidate = true;
+for (const name of checkedFields) {
+  const inputs = fieldInputs(name);
+  const error = document.createElement("p");
+  error.className = "report-error";
+  error.id = `report-${name}-error`;
+  inputs[0].closest(".report-field, .report-types").append(error);
+  for (const input of inputs) {
+    const describedBy = input.getAttribute("aria-describedby");
+    input.setAttribute("aria-describedby", describedBy ? `${describedBy} ${error.id}` : error.id);
+  }
+}
+
+function fieldError(name) {
+  if (name === "date" && reportDate.validity.badInput) {
+    return "Shkruaj një datë të plotë dhe të vlefshme.";
+  }
+  const value = reportForm.elements.namedItem(name).value.trim();
+  if (!value) {
+    return missingMessages[name];
+  }
+  if (name === "date" && value > reportDate.max) {
+    return "Data nuk mund të jetë në të ardhmen.";
+  }
+  return "";
+}
+
+function showFieldError(name, message) {
+  document.getElementById(`report-${name}-error`).textContent = message;
+  for (const input of fieldInputs(name)) {
+    if (message) {
+      input.setAttribute("aria-invalid", "true");
+    } else {
+      input.removeAttribute("aria-invalid");
+    }
+  }
+}
+
+function validateReport() {
+  let firstInvalid = null;
+  for (const name of checkedFields) {
+    const message = fieldError(name);
+    showFieldError(name, message);
+    if (message && !firstInvalid) {
+      firstInvalid = fieldInputs(name)[0];
+    }
+  }
+  // The photo checks below set this message when the photo is not usable.
+  if (reportPhoto.validationMessage) {
+    updateReportStatus(reportPhotoError, reportPhoto.validationMessage, "error");
+    if (!firstInvalid) {
+      firstInvalid = reportPhoto;
+    }
+  }
+  firstInvalid?.focus();
+  return !firstInvalid;
 }
 
 function resetPhotoPreview() {
@@ -104,11 +177,17 @@ reportForm.addEventListener("input", () => {
   updateReportStatus(reportStatus, "");
   savedPhoto.hidden = true;
   savedPhoto.removeAttribute("href");
+  // Update errors that are already shown, so they disappear once fixed.
+  for (const name of checkedFields) {
+    if (fieldInputs(name)[0].hasAttribute("aria-invalid")) {
+      showFieldError(name, fieldError(name));
+    }
+  }
 });
 
 reportForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (reportSubmit.disabled || !reportForm.reportValidity()) {
+  if (reportSubmit.disabled || !validateReport()) {
     return;
   }
 

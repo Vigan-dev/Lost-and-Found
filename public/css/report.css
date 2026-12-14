@@ -88,6 +88,26 @@
   resize: vertical;
 }
 
+.report-field [aria-invalid="true"],
+.report-options label:has([aria-invalid="true"]) {
+  border-color: #9a211d;
+}
+
+.report-error {
+  margin: 0;
+  color: #9a211d;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.report-types .report-error {
+  margin-top: 0.4rem;
+}
+
+.report-error:empty {
+  display: none;
+}
+
 .report-field textarea:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
