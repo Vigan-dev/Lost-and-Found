@@ -19,6 +19,18 @@ async function requestJson(url, options) {
   return data;
 }
 
+const reportLabels = {
+  types: { lost: "Humbur", found: "Gjetur" },
+  categories: {
+    electronics: "Elektronikë",
+    documents: "Dokumente dhe kartela",
+    keys: "Çelësa",
+    clothing: "Veshje",
+    bags: "Çanta",
+    other: "Tjetër",
+  },
+};
+
 const siteHeader = document.querySelector(".site-header");
 const menuToggle = document.querySelector(".menu-toggle");
 const siteNav = document.querySelector(".site-nav");

@@ -66,13 +66,19 @@ const publicReportQuery = `
 
 const findReport = database.prepare(`${publicReportQuery} WHERE reports.id = ?`);
 
+function searchText(value) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+database.function("report_search_text", { deterministic: true }, searchText);
+
 const listReports = database.prepare(`${publicReportQuery}
   WHERE reports.status = :status
     AND (:type IS NULL OR reports.type = :type)
     AND (:category IS NULL OR reports.category = :category)
     AND (:search IS NULL
-      OR reports.title LIKE :search ESCAPE '\\'
-      OR reports.description LIKE :search ESCAPE '\\')
+      OR report_search_text(reports.title) LIKE :search ESCAPE '\\'
+      OR report_search_text(reports.description) LIKE :search ESCAPE '\\')
   ORDER BY reports.created_at DESC, reports.id DESC
   LIMIT :limit OFFSET :offset
 `);
@@ -178,7 +184,7 @@ function readListQuery(query) {
     return null;
   }
 
-  const text = q?.trim();
+  const text = searchText(q?.trim() ?? "");
   return {
     type: lloji ?? null,
     category: kategoria ?? null,
