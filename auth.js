@@ -189,4 +189,4 @@ router.use((error, _request, response, _next) => {
   response.status(500).json({ message: "Pati një problem me serverin. Provo sërish." });
 });
 
-module.exports = { authRouter: router, getSessionUser };
+module.exports = { authRouter: router, getSessionUser, hashPassword };
