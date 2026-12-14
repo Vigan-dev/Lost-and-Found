@@ -3,6 +3,8 @@ const { getSessionUser } = require("./auth");
 const { database, addColumnIfMissing, sqlList, withTransaction } = require("./database");
 
 const categories = ["electronics", "documents", "keys", "clothing", "bags", "other"];
+// "resolved" means the item has been returned to its owner.
+const statuses = ["open", "resolved"];
 
 database.exec(`
   CREATE TABLE IF NOT EXISTS reports (
@@ -25,6 +27,8 @@ database.exec(`
 `);
 addColumnIfMissing("reports", "category",
   `TEXT NOT NULL DEFAULT 'other' CHECK (category IN (${sqlList(categories)}))`);
+addColumnIfMissing("reports", "status",
+  `TEXT NOT NULL DEFAULT 'open' CHECK (status IN (${sqlList(statuses)}))`);
 
 const insertReport = database.prepare(`
   INSERT INTO reports (owner_id, request_id, type, category, title, location, incident_date, description)
@@ -50,10 +54,10 @@ const findPhoto = database.prepare(`
   SELECT mime_type, content FROM report_photos WHERE report_id = ?
 `);
 
-// The list and the detail endpoint return the same public fields.
+// Every endpoint that returns reports uses the same public fields.
 const publicReportQuery = `
-  SELECT reports.id, reports.type, reports.category, reports.title, reports.location,
-    reports.incident_date AS date, reports.description, reports.created_at,
+  SELECT reports.id, reports.type, reports.category, reports.status, reports.title,
+    reports.location, reports.incident_date AS date, reports.description, reports.created_at,
     users.name AS reporter, report_photos.report_id IS NOT NULL AS has_photo
   FROM reports
   JOIN users ON users.id = reports.owner_id
@@ -63,13 +67,29 @@ const publicReportQuery = `
 const findReport = database.prepare(`${publicReportQuery} WHERE reports.id = ?`);
 
 const listReports = database.prepare(`${publicReportQuery}
-  WHERE (:type IS NULL OR reports.type = :type)
+  WHERE reports.status = :status
+    AND (:type IS NULL OR reports.type = :type)
     AND (:category IS NULL OR reports.category = :category)
     AND (:search IS NULL
       OR reports.title LIKE :search ESCAPE '\\'
       OR reports.description LIKE :search ESCAPE '\\')
   ORDER BY reports.created_at DESC, reports.id DESC
   LIMIT :limit OFFSET :offset
+`);
+
+const listOwnReports = database.prepare(`${publicReportQuery}
+  WHERE reports.owner_id = ?
+  ORDER BY reports.created_at DESC, reports.id DESC
+  LIMIT 100
+`);
+
+// Both statements only touch a report when it belongs to the signed-in user.
+const updateStatus = database.prepare(`
+  UPDATE reports SET status = ? WHERE id = ? AND owner_id = ?
+`);
+
+const deleteReport = database.prepare(`
+  DELETE FROM reports WHERE id = ? AND owner_id = ?
 `);
 
 const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -127,6 +147,7 @@ function publicReport(row) {
     id: row.id,
     type: row.type,
     category: row.category,
+    status: row.status,
     title: row.title,
     location: row.location,
     date: row.date,
@@ -138,8 +159,11 @@ function publicReport(row) {
 }
 
 function readListQuery(query) {
-  const { lloji, kategoria, q, faqja } = query;
+  const { lloji, kategoria, statusi, q, faqja } = query;
   if (lloji !== undefined && lloji !== "lost" && lloji !== "found") {
+    return null;
+  }
+  if (statusi !== undefined && !statuses.includes(statusi)) {
     return null;
   }
   if (kategoria !== undefined && !categories.includes(kategoria)) {
@@ -158,6 +182,7 @@ function readListQuery(query) {
   return {
     type: lloji ?? null,
     category: kategoria ?? null,
+    status: statusi ?? "open",
     search: text ? `%${text.replace(/[\\%_]/g, "\\$&")}%` : null,
     page,
   };
@@ -189,6 +214,7 @@ router.get("/", (request, response) => {
   const rows = listReports.all({
     type: filters.type,
     category: filters.category,
+    status: filters.status,
     search: filters.search,
     limit: pageSize + 1,
     offset: (filters.page - 1) * pageSize,
@@ -264,6 +290,37 @@ router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, re
   }
 
   response.status(409).json({ message: "Kjo kërkesë është përdorur për një raportim tjetër. Rifresko faqen dhe provo përsëri." });
+});
+
+// Registered before "/:id" so "te-miat" is not read as a report id.
+router.get("/te-miat", requireReportUser, (_request, response) => {
+  const rows = listOwnReports.all(response.locals.reportUser.id);
+  response.json({ items: rows.map(publicReport) });
+});
+
+router.patch("/:id", requireReportUser, express.json({ limit: "1kb" }), (request, response) => {
+  const id = readReportId(request.params.id);
+  const { resolved } = request.body || {};
+  if (typeof resolved !== "boolean") {
+    return response.status(400).json({ message: "Zgjidh nëse sendi është kthyer te pronari." });
+  }
+
+  const status = resolved ? "resolved" : "open";
+  const result = id ? updateStatus.run(status, id, response.locals.reportUser.id) : null;
+  if (!result?.changes) {
+    return response.status(404).json({ message: "Ky njoftim nuk u gjet te njoftimet e tua." });
+  }
+  response.json(publicReport(findReport.get(id)));
+});
+
+router.delete("/:id", requireReportUser, (request, response) => {
+  const id = readReportId(request.params.id);
+  // The photo is deleted with the report (ON DELETE CASCADE).
+  const result = id ? deleteReport.run(id, response.locals.reportUser.id) : null;
+  if (!result?.changes) {
+    return response.status(404).json({ message: "Ky njoftim nuk u gjet te njoftimet e tua." });
+  }
+  response.sendStatus(204);
 });
 
 router.get("/:id", (request, response) => {
