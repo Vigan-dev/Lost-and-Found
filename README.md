@@ -82,4 +82,4 @@ Kategoritë: `electronics`, `documents`, `keys`, `clothing`, `bags`, `other`.
 ## Ekipi
 
 - [Vigan-dev](https://github.com/Vigan-dev): frontend
-- [sp3cterS](https://github.com/sp3cterS): backend
+- [Selca-Drin](https://github.com/Selca-Drin): backend
