@@ -5,10 +5,11 @@ const { database, addColumnIfMissing, sqlList, withTransaction } = require("./da
 const categories = ["electronics", "documents", "keys", "clothing", "bags", "other"];
 // "resolved" means the item has been returned to its owner.
 const statuses = ["open", "resolved"];
+const categoryColumn = `TEXT NOT NULL DEFAULT 'other' CHECK (category IN (${sqlList(categories)}))`;
+const statusColumn = `TEXT NOT NULL DEFAULT 'open' CHECK (status IN (${sqlList(statuses)}))`;
 
-database.exec(`
-  CREATE TABLE IF NOT EXISTS reports (
-    id INTEGER PRIMARY KEY,
+const reportSchema = `
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     request_id TEXT NOT NULL,
     type TEXT NOT NULL CHECK (type IN ('lost', 'found')),
@@ -17,18 +18,65 @@ database.exec(`
     incident_date TEXT NOT NULL,
     description TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    category ${categoryColumn},
+    status ${statusColumn},
     UNIQUE (owner_id, request_id)
-  );
+`;
+
+database.exec(`
+  CREATE TABLE IF NOT EXISTS reports (${reportSchema});
   CREATE TABLE IF NOT EXISTS report_photos (
     report_id INTEGER PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
     mime_type TEXT NOT NULL,
     content BLOB NOT NULL
   );
 `);
-addColumnIfMissing("reports", "category",
-  `TEXT NOT NULL DEFAULT 'other' CHECK (category IN (${sqlList(categories)}))`);
-addColumnIfMissing("reports", "status",
-  `TEXT NOT NULL DEFAULT 'open' CHECK (status IN (${sqlList(statuses)}))`);
+
+const reportTableDefinition = database.prepare("SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = 'reports'");
+
+function migrateReportIds() {
+  if (/\bAUTOINCREMENT\b/i.test(reportTableDefinition.get().sql)) {
+    return;
+  }
+
+  // Preserve the child photo rows while replacing the reports table.
+  const { foreign_keys: foreignKeys } = database.prepare("PRAGMA foreign_keys").get();
+  if (foreignKeys) {
+    database.exec("PRAGMA foreign_keys = OFF");
+  }
+
+  try {
+    withTransaction(() => {
+      // A second startup can have completed the migration while this one waited.
+      if (/\bAUTOINCREMENT\b/i.test(reportTableDefinition.get().sql)) {
+        return;
+      }
+
+      addColumnIfMissing("reports", "category", categoryColumn);
+      addColumnIfMissing("reports", "status", statusColumn);
+      const columns = "id, owner_id, request_id, type, title, location, incident_date, description, created_at, category, status";
+      database.exec(`
+        CREATE TABLE reports_with_stable_ids (${reportSchema});
+        INSERT INTO reports_with_stable_ids (${columns})
+          SELECT ${columns} FROM reports;
+        DROP TABLE reports;
+        ALTER TABLE reports_with_stable_ids RENAME TO reports;
+      `);
+
+      const invalidReport = database.prepare("PRAGMA foreign_key_check(reports)").get();
+      const invalidPhoto = database.prepare("PRAGMA foreign_key_check(report_photos)").get();
+      if (invalidReport || invalidPhoto) {
+        throw new Error("Report IDs could not be migrated without breaking database relationships.");
+      }
+    }, { immediate: true });
+  } finally {
+    if (foreignKeys) {
+      database.exec("PRAGMA foreign_keys = ON");
+    }
+  }
+}
+
+migrateReportIds();
 
 const insertReport = database.prepare(`
   INSERT INTO reports (owner_id, request_id, type, category, title, location, incident_date, description)

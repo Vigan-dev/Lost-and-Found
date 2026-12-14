@@ -27,8 +27,8 @@ function sqlList(values) {
   return values.map((value) => `'${value}'`).join(", ");
 }
 
-function withTransaction(operation) {
-  database.exec("BEGIN");
+function withTransaction(operation, { immediate = false } = {}) {
+  database.exec(immediate ? "BEGIN IMMEDIATE" : "BEGIN");
   try {
     const result = operation();
     database.exec("COMMIT");
