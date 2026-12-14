@@ -166,6 +166,7 @@ function showSession(user, focus = false) {
   heading.textContent = user ? `Mirë se erdhe, ${user.name}` : "";
   email.textContent = user?.email || "";
   showStatus(status, "");
+  setProfileSession(user);
   if (focus) {
     (user ? heading : authForm.elements.email).focus();
   }
