@@ -11,6 +11,16 @@ if (databasePath !== ":memory:") {
 const database = new DatabaseSync(databasePath);
 database.exec("PRAGMA busy_timeout = 5000");
 
+// CREATE TABLE IF NOT EXISTS does not change a table that already exists,
+// so new columns are added here for databases created before them.
+// Only call this with table and column names written in the code.
+function addColumnIfMissing(table, column, definition) {
+  const columns = database.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some((info) => info.name === column)) {
+    database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 function withTransaction(operation) {
   database.exec("BEGIN");
   try {
@@ -23,4 +33,4 @@ function withTransaction(operation) {
   }
 }
 
-module.exports = { database, withTransaction };
+module.exports = { database, addColumnIfMissing, withTransaction };

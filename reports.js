@@ -1,6 +1,8 @@
 const express = require("express");
 const { getSessionUser } = require("./auth");
-const { database, withTransaction } = require("./database");
+const { database, addColumnIfMissing, withTransaction } = require("./database");
+
+const categories = ["electronics", "documents", "keys", "clothing", "bags", "other"];
 
 database.exec(`
   CREATE TABLE IF NOT EXISTS reports (
@@ -21,18 +23,20 @@ database.exec(`
     content BLOB NOT NULL
   );
 `);
+addColumnIfMissing("reports", "category", `TEXT NOT NULL DEFAULT 'other'
+  CHECK (category IN (${categories.map((category) => `'${category}'`).join(", ")}))`);
 
 const insertReport = database.prepare(`
-  INSERT INTO reports (owner_id, request_id, type, title, location, incident_date, description)
-  VALUES (?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO reports (owner_id, request_id, type, category, title, location, incident_date, description)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (owner_id, request_id) DO NOTHING
   RETURNING id
 `);
 
 const findExistingReport = database.prepare(`
   SELECT reports.id,
-    type = ? AND title = ? AND location = ? AND incident_date = ? AND description = ?
-      AND report_photos.content IS ? AS matches
+    type = ? AND category = ? AND title = ? AND location = ? AND incident_date = ?
+      AND description = ? AND report_photos.content IS ? AS matches
   FROM reports
   LEFT JOIN report_photos ON report_photos.report_id = reports.id
   WHERE owner_id = ? AND request_id = ?
@@ -48,7 +52,7 @@ const findPhoto = database.prepare(`
 
 // The list and the detail endpoint return the same public fields.
 const publicReportQuery = `
-  SELECT reports.id, reports.type, reports.title, reports.location,
+  SELECT reports.id, reports.type, reports.category, reports.title, reports.location,
     reports.incident_date AS date, reports.description, reports.created_at,
     users.name AS reporter, report_photos.report_id IS NOT NULL AS has_photo
   FROM reports
@@ -60,6 +64,7 @@ const findReport = database.prepare(`${publicReportQuery} WHERE reports.id = ?`)
 
 const listReports = database.prepare(`${publicReportQuery}
   WHERE (:type IS NULL OR reports.type = :type)
+    AND (:category IS NULL OR reports.category = :category)
     AND (:search IS NULL
       OR reports.title LIKE :search ESCAPE '\\'
       OR reports.description LIKE :search ESCAPE '\\')
@@ -121,6 +126,7 @@ function publicReport(row) {
   const report = {
     id: row.id,
     type: row.type,
+    category: row.category,
     title: row.title,
     location: row.location,
     date: row.date,
@@ -132,8 +138,11 @@ function publicReport(row) {
 }
 
 function readListQuery(query) {
-  const { lloji, q, faqja } = query;
+  const { lloji, kategoria, q, faqja } = query;
   if (lloji !== undefined && lloji !== "lost" && lloji !== "found") {
+    return null;
+  }
+  if (kategoria !== undefined && !categories.includes(kategoria)) {
     return null;
   }
   if (q !== undefined && (typeof q !== "string" || q.length > 100)) {
@@ -148,6 +157,7 @@ function readListQuery(query) {
   const text = q?.trim();
   return {
     type: lloji ?? null,
+    category: kategoria ?? null,
     search: text ? `%${text.replace(/[\\%_]/g, "\\$&")}%` : null,
     page,
   };
@@ -178,6 +188,7 @@ router.get("/", (request, response) => {
 
   const rows = listReports.all({
     type: filters.type,
+    category: filters.category,
     search: filters.search,
     limit: pageSize + 1,
     offset: (filters.page - 1) * pageSize,
@@ -195,6 +206,7 @@ router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, re
   const input = request.body || {};
   const requestId = reportText(input.requestId).toLowerCase();
   const type = input.type;
+  const category = input.category;
   const title = reportText(input.title);
   const location = reportText(input.location);
   const date = reportText(input.date);
@@ -205,6 +217,9 @@ router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, re
   }
   if (type !== "lost" && type !== "found") {
     return response.status(400).json({ message: "Zgjidh nëse e ke humbur ose e ke gjetur sendin." });
+  }
+  if (!categories.includes(category)) {
+    return response.status(400).json({ message: "Zgjidh kategorinë e sendit." });
   }
   if (!title || title.length > 100) {
     return response.status(400).json({ message: "Shkruaj emrin e sendit me deri në 100 karaktere." });
@@ -231,7 +246,7 @@ router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, re
     return response.status(400).json({ message: "Zgjidh një foto JPG, PNG ose WebP." });
   }
 
-  const values = [type, title, location, date, description];
+  const values = [type, category, title, location, date, description];
   const report = withTransaction(() => {
     const created = insertReport.get(user.id, requestId, ...values);
     if (created && photo) {

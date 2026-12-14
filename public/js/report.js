@@ -14,10 +14,11 @@ const removePhoto = document.getElementById("report-photo-remove");
 const savedPhoto = document.getElementById("report-saved-photo");
 const maxPhotoSize = 5 * 1024 * 1024;
 const allowedPhotoTypes = ["image/jpeg", "image/png", "image/webp"];
-const checkedFields = ["type", "title", "location", "date", "description"];
+const checkedFields = ["type", "title", "category", "location", "date", "description"];
 const missingMessages = {
   type: "Zgjidh nëse e ke humbur apo e ke gjetur sendin.",
   title: "Shkruaj emrin e sendit, p.sh. Telefon.",
+  category: "Zgjidh kategorinë e sendit.",
   location: "Shkruaj ku e humbe ose ku e gjete sendin.",
   date: "Zgjidh datën kur e humbe ose e gjete sendin.",
   description: "Shkruaj një përshkrim të shkurtër të sendit.",

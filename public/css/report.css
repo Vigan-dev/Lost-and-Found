@@ -72,6 +72,7 @@
 }
 
 .report-field input,
+.report-field select,
 .report-field textarea {
   width: 100%;
   min-width: 0;
