@@ -2,6 +2,7 @@ const reportForm = document.getElementById("report-form");
 const reportFields = document.getElementById("report-fields");
 const reportDate = document.getElementById("report-date");
 const reportStatus = document.getElementById("report-result");
+const reportResultLinks = document.getElementById("report-result-links");
 const reportSession = document.getElementById("report-session-status");
 const reportSignIn = document.getElementById("report-sign-in");
 const reportReauthenticate = document.getElementById("report-reauthenticate");
@@ -176,6 +177,7 @@ initialSession
 
 reportForm.addEventListener("input", () => {
   updateReportStatus(reportStatus, "");
+  reportResultLinks.hidden = true;
   savedPhoto.hidden = true;
   savedPhoto.removeAttribute("href");
   // Update errors that are already shown, so they disappear once fixed.
@@ -198,6 +200,7 @@ reportForm.addEventListener("submit", async (event) => {
   const snapshot = JSON.stringify(fields);
   reportSubmit.disabled = true;
   reportFields.disabled = true;
+  reportResultLinks.hidden = true;
   updateReportStatus(reportStatus, "Po ruhet raportimi…");
 
   try {
@@ -218,6 +221,7 @@ reportForm.addEventListener("submit", async (event) => {
       savedPhoto.href = result.photoUrl;
       savedPhoto.hidden = false;
     }
+    reportResultLinks.hidden = false;
     reportReauthenticate.hidden = true;
     const message = result.photoUrl ? "Raportimi dhe fotoja u ruajtën." : "Raportimi u ruajt.";
     updateReportStatus(reportStatus, message, "success");

@@ -149,9 +149,14 @@
   background: var(--accent);
 }
 
-.report-photo-remove,
-#report-saved-photo {
+.report-photo-remove {
   align-self: flex-start;
+}
+
+.report-result-links:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
 }
 
 .report-photo-preview {
