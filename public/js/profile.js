@@ -1,3 +1,20 @@
+const profileFaculty = document.getElementById("profile-faculty");
+const profileRole = document.getElementById("profile-role");
+const facultyLabels = new Map([
+  ["computer-science", "Shkenca kompjuterike"],
+  ["engineering", "Inxhinieri"],
+  ["economics", "Ekonomi"],
+  ["law", "Juridik"],
+  ["medicine", "Mjekësi"],
+  ["languages", "Gjuhë dhe letërsi"],
+  ["arts", "Arte"],
+  ["other", "Tjetër"],
+]);
+const roleLabels = new Map([
+  ["student", "Student"],
+  ["staff", "Staf"],
+]);
+
 const profileReportList = document.getElementById("profile-report-list");
 const profileReportStatus = document.getElementById("profile-report-status");
 const profileReportEmpty = document.getElementById("profile-report-empty");
@@ -120,6 +137,8 @@ async function loadProfileReports(signal) {
 function setProfileSession(user) {
   profileSession?.abort();
   profileSession = null;
+  profileFaculty.textContent = user ? facultyLabels.get(user.faculty) ?? "Pa të dhëna" : "";
+  profileRole.textContent = user ? roleLabels.get(user.role) ?? "Pa të dhëna" : "";
   profileReportList.replaceChildren();
   profileReportList.removeAttribute("aria-busy");
   profileReportEmpty.hidden = true;
