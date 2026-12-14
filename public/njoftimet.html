@@ -52,6 +52,12 @@
               <button class="button button-primary" type="submit">Kërko</button>
             </div>
           </div>
+          <div class="notice-category-filter">
+            <label for="notice-category-filter">Kategoria</label>
+            <select id="notice-category-filter" name="kategoria">
+              <option value="">Të gjitha kategoritë</option>
+            </select>
+          </div>
           <fieldset class="notice-type-filter">
             <legend>Lloji</legend>
             <div class="notice-type-options">
@@ -60,6 +66,10 @@
               <label><input type="radio" name="lloji" value="found"><span>Gjetur</span></label>
             </div>
           </fieldset>
+          <label class="notice-resolved-filter">
+            <input type="checkbox" name="statusi" value="resolved">
+            Shfaq të kthyerat
+          </label>
         </form>
       </aside>
       <noscript><p>Aktivizo JavaScript-in për të shfaqur njoftimet.</p></noscript>
@@ -95,6 +105,10 @@
               <div>
                 <dt>Data</dt>
                 <dd><time></time></dd>
+              </div>
+              <div class="notice-reporter" hidden>
+                <dt>Raportoi</dt>
+                <dd></dd>
               </div>
             </dl>
           </div>

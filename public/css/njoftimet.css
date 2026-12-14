@@ -24,7 +24,13 @@
   min-width: 0;
 }
 
+.notice-category-filter {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+
 .notice-search label,
+.notice-category-filter label,
 .notice-type-filter legend {
   display: block;
   margin-bottom: 0.4rem;
@@ -39,6 +45,14 @@
 
 .notice-search-controls input {
   flex: 1 1 0;
+}
+
+.notice-category-filter select {
+  width: 100%;
+}
+
+.notice-search-controls input,
+.notice-category-filter select {
   min-width: 0;
   min-height: 2.85rem;
   padding: 0.5rem 0.7rem;
@@ -102,6 +116,22 @@
 .notice-type-options input:focus-visible + span {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+.notice-resolved-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.notice-resolved-filter input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--ink);
 }
 
 .notice-results {
@@ -225,7 +255,7 @@
 }
 
 .notice-meta div {
-  flex: 1 1 7rem;
+  flex: 1 1 4.5rem;
   min-width: 0;
 }
 
@@ -290,7 +320,12 @@
 
   .notices-heading .button,
   .notice-search,
+  .notice-category-filter,
   .notice-type-filter {
     width: 100%;
+  }
+
+  .notice-category-filter {
+    flex-basis: 100%;
   }
 }

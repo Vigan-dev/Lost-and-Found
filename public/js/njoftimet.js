@@ -6,6 +6,10 @@ const noticeMore = document.getElementById("notice-more");
 const noticeRetry = document.getElementById("notice-retry");
 const noticeTemplate = document.getElementById("notice-template");
 
+for (const [value, label] of Object.entries(reportLabels.categories)) {
+  noticeFilters.elements.kategoria.add(new Option(label, value));
+}
+
 const displayedReports = new Set();
 let currentRequest;
 let nextPage = 1;
@@ -29,6 +33,13 @@ function makeNoticeCard(report) {
   const [year, month, day] = report.date.split("-");
   date.dateTime = report.date;
   date.textContent = `${day}.${month}.${year}`;
+
+  const firstName = (report.reporter ?? "").trim().split(/\s+/)[0];
+  if (firstName) {
+    const reporter = card.querySelector(".notice-reporter");
+    reporter.querySelector("dd").textContent = firstName;
+    reporter.hidden = false;
+  }
 
   if (report.photoUrl) {
     const link = card.querySelector(".notice-photo-link");
@@ -56,14 +67,14 @@ async function loadNotices(append = false) {
     nextPage = 1;
   }
 
-  const type = noticeFilters.elements.lloji.value;
-  const query = noticeQuery.value.trim();
+  const filters = new FormData(noticeFilters);
+  const showReturned = filters.get("statusi") === "resolved";
   const params = new URLSearchParams({ faqja: String(nextPage) });
-  if (type) {
-    params.set("lloji", type);
-  }
-  if (query) {
-    params.set("q", query);
+  for (const [name, rawValue] of filters) {
+    const value = rawValue.trim();
+    if (value) {
+      params.set(name, value);
+    }
   }
   noticeRetry.hidden = true;
   noticeMore.hidden = !append;
@@ -88,10 +99,14 @@ async function loadNotices(append = false) {
     nextPage = page + 1;
     noticeMore.hidden = !hasMore;
     if (displayedReports.size === 0) {
-      showNoticeStatus(type || query ? "Asnjë njoftim nuk përputhet me kërkimin." : "Ende s’ka njoftime të hapura.", "empty");
+      const hasFilters = ["q", "lloji", "kategoria"].some((name) => params.has(name));
+      const emptyMessage = showReturned ? "Ende s’ka njoftime të kthyera." : "Ende s’ka njoftime të hapura.";
+      showNoticeStatus(hasFilters ? "Asnjë njoftim nuk përputhet me filtrat." : emptyMessage, "empty");
     } else {
-      const label = displayedReports.size === 1 ? "njoftim i shfaqur" : "njoftime të shfaqura";
-      showNoticeStatus(`${displayedReports.size} ${label}`);
+      const single = displayedReports.size === 1;
+      const label = single ? "njoftim" : "njoftime";
+      const state = showReturned ? (single ? "i kthyer" : "të kthyera") : (single ? "i shfaqur" : "të shfaqura");
+      showNoticeStatus(`${displayedReports.size} ${label} ${state}`);
     }
   } catch (error) {
     if (!controller.signal.aborted) {
@@ -113,7 +128,7 @@ noticeFilters.addEventListener("submit", (event) => {
 });
 
 noticeFilters.addEventListener("change", (event) => {
-  if (event.target.name === "lloji") {
+  if (["lloji", "kategoria", "statusi"].includes(event.target.name)) {
     loadNotices();
   }
 });
