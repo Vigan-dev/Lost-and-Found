@@ -6,7 +6,10 @@
     <title>Ballina | Lost and Found</title>
     <link rel="icon" href="images/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/notice-cards.css">
     <script src="js/main.js" defer></script>
+    <script src="js/notice-cards.js" defer></script>
+    <script src="js/home.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#permbajtja">Kalo te përmbajtja</a>
@@ -71,6 +74,14 @@
             </div>
           </div>
         </section>
+      </section>
+      <section class="latest-notices" aria-labelledby="latest-notices-title">
+        <div class="latest-notices-header">
+          <h2 id="latest-notices-title">Njoftimet e fundit</h2>
+          <a class="text-link" href="njoftimet.html">Shiko të gjitha</a>
+        </div>
+        <p id="latest-notice-status" class="notice-status" role="status"></p>
+        <div id="latest-notice-list" class="notice-list"></div>
       </section>
     </main>
     <footer class="site-footer">

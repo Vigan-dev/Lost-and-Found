@@ -4,7 +4,6 @@ const noticeList = document.getElementById("notice-list");
 const noticeStatus = document.getElementById("notice-status");
 const noticeMore = document.getElementById("notice-more");
 const noticeRetry = document.getElementById("notice-retry");
-const noticeTemplate = document.getElementById("notice-template");
 const pageParams = new URLSearchParams(window.location.search);
 
 for (const [value, label] of Object.entries(reportLabels.categories)) {
@@ -37,56 +36,6 @@ function selectedNoticeFilters() {
     }
   }
   return params;
-}
-
-function noticePageHref(filters, id) {
-  const params = new URLSearchParams(filters);
-  if (id !== undefined) {
-    params.set("id", id);
-  }
-  return params.size ? `njoftimet.html?${params}` : "njoftimet.html";
-}
-
-function fillNotice(element, report) {
-  const badge = element.querySelector(".notice-badge");
-  badge.dataset.type = report.type;
-  badge.textContent = reportLabels.types[report.type] ?? "Njoftim";
-  element.querySelector(".notice-category").textContent = reportLabels.categories[report.category] ?? "Tjetër";
-  element.querySelector(".notice-title").textContent = report.title;
-  element.querySelector(".notice-description").textContent = report.description;
-  element.querySelector(".notice-location").textContent = report.location;
-  const date = element.querySelector("time");
-  const [year, month, day] = report.date.split("-");
-  date.dateTime = report.date;
-  date.textContent = `${day}.${month}.${year}`;
-
-  const firstName = (report.reporter ?? "").trim().split(/\s+/)[0];
-  if (firstName) {
-    const reporter = element.querySelector(".notice-reporter");
-    reporter.querySelector("dd").textContent = firstName;
-    reporter.hidden = false;
-  }
-
-  if (report.photoUrl) {
-    const frame = element.querySelector(".notice-photo");
-    const photo = frame.querySelector("img");
-    photo.alt = report.title;
-    photo.addEventListener("error", () => {
-      frame.hidden = true;
-    }, { once: true });
-    if (frame instanceof HTMLAnchorElement) {
-      frame.href = report.photoUrl;
-    }
-    frame.hidden = false;
-    photo.src = report.photoUrl;
-  }
-}
-
-function makeNoticeCard(report, filters) {
-  const card = noticeTemplate.content.firstElementChild.cloneNode(true);
-  fillNotice(card, report);
-  card.querySelector(".notice-card-link").href = noticePageHref(filters, report.id);
-  return card;
 }
 
 async function loadNoticeDetail(id) {

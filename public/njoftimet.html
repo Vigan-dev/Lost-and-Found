@@ -6,8 +6,10 @@
     <title>Njoftimet | Lost and Found</title>
     <link rel="icon" href="images/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/notice-cards.css">
     <link rel="stylesheet" href="css/njoftimet.css">
     <script src="js/main.js" defer></script>
+    <script src="js/notice-cards.js" defer></script>
     <script src="js/njoftimet.js" defer></script>
   </head>
   <body>
@@ -89,39 +91,6 @@
         <button id="notice-detail-retry" class="button button-primary notice-detail-retry" type="button" hidden>Provo sërish</button>
         <div id="notice-detail-view"></div>
       </section>
-      <template id="notice-template">
-        <article class="notice-card">
-          <div class="notice-card-content">
-            <div class="notice-card-summary">
-              <div class="notice-card-text">
-                <div class="notice-card-labels">
-                  <span class="notice-badge"></span>
-                  <span class="notice-category"></span>
-                </div>
-                <h2><a class="notice-title notice-card-link"></a></h2>
-                <p class="notice-description"></p>
-              </div>
-              <div class="notice-photo notice-card-photo" hidden>
-                <img alt="" width="640" height="360" loading="lazy" decoding="async">
-              </div>
-            </div>
-            <dl class="notice-meta">
-              <div>
-                <dt>Vendi</dt>
-                <dd class="notice-location"></dd>
-              </div>
-              <div>
-                <dt>Data</dt>
-                <dd><time></time></dd>
-              </div>
-              <div class="notice-reporter" hidden>
-                <dt>Raportoi</dt>
-                <dd></dd>
-              </div>
-            </dl>
-          </div>
-        </article>
-      </template>
       <template id="notice-detail-template">
         <article class="notice-detail-card">
           <header>

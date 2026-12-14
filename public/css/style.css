@@ -312,6 +312,32 @@ body {
   outline-color: var(--accent);
 }
 
+.latest-notices {
+  margin-top: clamp(1.75rem, 4vw, 3rem);
+}
+
+.latest-notices-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.latest-notices-header h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+
+.latest-notices .notice-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .search-tips {
   flex: 0 1 24rem;
   min-width: 0;
