@@ -53,6 +53,27 @@
                 <input id="register-email" name="email" type="email" autocomplete="email" maxlength="254" required>
               </div>
               <div class="auth-field">
+                <label for="register-faculty">Fakulteti</label>
+                <select id="register-faculty" name="faculty" required>
+                  <option value="">Zgjidh fakultetin</option>
+                  <option value="computer-science">Shkenca kompjuterike</option>
+                  <option value="engineering">Inxhinieri</option>
+                  <option value="economics">Ekonomi</option>
+                  <option value="law">Juridik</option>
+                  <option value="medicine">Mjekësi</option>
+                  <option value="languages">Gjuhë dhe letërsi</option>
+                  <option value="arts">Arte</option>
+                  <option value="other">Tjetër</option>
+                </select>
+              </div>
+              <fieldset class="auth-field auth-choice">
+                <legend>Roli në fakultet</legend>
+                <div class="auth-options">
+                  <label><input id="register-role" name="role" type="radio" value="student" required> Student</label>
+                  <label><input name="role" type="radio" value="staff" required> Staf</label>
+                </div>
+              </fieldset>
+              <div class="auth-field">
                 <div class="auth-field-heading">
                   <label for="register-password">Fjalëkalimi</label>
                   <span id="password-hint">Të paktën 6 karaktere</span>
@@ -67,6 +88,12 @@
               <div class="auth-field">
                 <label for="register-confirm">Konfirmo fjalëkalimin</label>
                 <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" required>
+              </div>
+              <div class="auth-field auth-check">
+                <label>
+                  <input id="register-terms" name="terms" type="checkbox" required>
+                  Pranoj që emri im të shfaqet te njoftimet që publikoj.
+                </label>
               </div>
             </div>
             <p class="auth-status" role="status"></p>

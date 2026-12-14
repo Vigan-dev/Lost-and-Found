@@ -21,6 +21,12 @@ function addColumnIfMissing(table, column, definition) {
   }
 }
 
+// Turns ["a", "b"] into 'a', 'b' for CHECK (column IN (...)).
+// Only call this with values written in the code.
+function sqlList(values) {
+  return values.map((value) => `'${value}'`).join(", ");
+}
+
 function withTransaction(operation) {
   database.exec("BEGIN");
   try {
@@ -33,4 +39,4 @@ function withTransaction(operation) {
   }
 }
 
-module.exports = { database, addColumnIfMissing, withTransaction };
+module.exports = { database, addColumnIfMissing, sqlList, withTransaction };

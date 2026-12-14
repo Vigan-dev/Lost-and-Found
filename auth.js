@@ -2,7 +2,13 @@ const { createHash, randomBytes, scrypt, timingSafeEqual } = require("node:crypt
 const { promisify } = require("node:util");
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
-const { database, withTransaction } = require("./database");
+const { database, addColumnIfMissing, sqlList, withTransaction } = require("./database");
+
+const faculties = [
+  "computer-science", "engineering", "economics", "law",
+  "medicine", "languages", "arts", "other",
+];
+const roles = ["student", "staff"];
 
 database.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -18,9 +24,13 @@ database.exec(`
     expires_at INTEGER NOT NULL
   );
 `);
+addColumnIfMissing("users", "faculty",
+  `TEXT NOT NULL DEFAULT 'other' CHECK (faculty IN (${sqlList(faculties)}))`);
+addColumnIfMissing("users", "role",
+  `TEXT NOT NULL DEFAULT 'student' CHECK (role IN (${sqlList(roles)}))`);
 
 const addUser = database.prepare(`
-  INSERT INTO users (name, email, salt, password_hash) VALUES (?, ?, ?, ?)
+  INSERT INTO users (name, email, faculty, role, salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)
   ON CONFLICT (email) DO NOTHING
 `);
 const findUser = database.prepare("SELECT * FROM users WHERE email = ?");
@@ -28,7 +38,7 @@ const addSession = database.prepare("INSERT INTO sessions VALUES (?, ?, ?)");
 const deleteSession = database.prepare("DELETE FROM sessions WHERE token_hash = ?");
 const deleteExpired = database.prepare("DELETE FROM sessions WHERE expires_at <= ?");
 const findSessionUser = database.prepare(`
-  SELECT users.id, users.name, users.email FROM sessions
+  SELECT users.id, users.name, users.email, users.faculty, users.role FROM sessions
   JOIN users ON users.id = sessions.user_id
   WHERE sessions.token_hash = ? AND sessions.expires_at > ?
 `);
@@ -50,6 +60,11 @@ function getTokenHash(request) {
     /(?:^|;\s*)lost_found_session=([a-f0-9]{64})(?=;|$)/
   );
   return match ? createHash("sha256").update(match[1]).digest("hex") : null;
+}
+
+// The account fields the browser is allowed to see.
+function publicUser(user) {
+  return { name: user.name, email: user.email, faculty: user.faculty, role: user.role };
 }
 
 function getSessionUser(request) {
@@ -91,7 +106,7 @@ router.use((_request, response, next) => {
 router.use(express.json({ limit: "8kb" }));
 
 router.post("/register", authLimit, async (request, response) => {
-  const { name, email, password } = request.body || {};
+  const { name, email, faculty, role, terms, password } = request.body || {};
   const fullName = typeof name === "string" ? name.trim() : "";
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
 
@@ -101,6 +116,15 @@ router.post("/register", authLimit, async (request, response) => {
   if (address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
     return response.status(400).json({ message: "Shkruaj një adresë emaili të vlefshme." });
   }
+  if (!faculties.includes(faculty)) {
+    return response.status(400).json({ message: "Zgjidh fakultetin." });
+  }
+  if (!roles.includes(role)) {
+    return response.status(400).json({ message: "Zgjidh nëse je student apo staf." });
+  }
+  if (terms !== true) {
+    return response.status(400).json({ message: "Duhet të pranosh që emri yt të shfaqet te njoftimet." });
+  }
   if (typeof password !== "string" || password.length < 6 || password.length > 128) {
     return response.status(400).json({ message: "Fjalëkalimi duhet të ketë nga 6 deri në 128 karaktere." });
   }
@@ -108,7 +132,7 @@ router.post("/register", authLimit, async (request, response) => {
   const salt = randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(password, salt);
   const token = withTransaction(() => {
-    const result = addUser.run(fullName, address, salt, passwordHash.toString("hex"));
+    const result = addUser.run(fullName, address, faculty, role, salt, passwordHash.toString("hex"));
     return result.changes === 0 ? null : createSession(request, result.lastInsertRowid);
   });
   if (!token) {
@@ -135,12 +159,12 @@ router.post("/login", authLimit, async (request, response) => {
 
   const token = withTransaction(() => createSession(request, user.id));
   setSessionCookie(request, response, token);
-  response.json({ user: { name: user.name, email: user.email } });
+  response.json({ user: publicUser(user) });
 });
 
 router.get("/session", (request, response) => {
   const user = getSessionUser(request);
-  response.json({ user: user ? { name: user.name, email: user.email } : null });
+  response.json({ user: user ? publicUser(user) : null });
 });
 
 router.delete("/session", (request, response) => {

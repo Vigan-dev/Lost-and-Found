@@ -1,6 +1,6 @@
 const express = require("express");
 const { getSessionUser } = require("./auth");
-const { database, addColumnIfMissing, withTransaction } = require("./database");
+const { database, addColumnIfMissing, sqlList, withTransaction } = require("./database");
 
 const categories = ["electronics", "documents", "keys", "clothing", "bags", "other"];
 
@@ -23,8 +23,8 @@ database.exec(`
     content BLOB NOT NULL
   );
 `);
-addColumnIfMissing("reports", "category", `TEXT NOT NULL DEFAULT 'other'
-  CHECK (category IN (${categories.map((category) => `'${category}'`).join(", ")}))`);
+addColumnIfMissing("reports", "category",
+  `TEXT NOT NULL DEFAULT 'other' CHECK (category IN (${sqlList(categories)}))`);
 
 const insertReport = database.prepare(`
   INSERT INTO reports (owner_id, request_id, type, category, title, location, incident_date, description)

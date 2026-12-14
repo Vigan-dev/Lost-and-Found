@@ -6,25 +6,32 @@ const authSubmit = authForm.querySelector('button[type="submit"]');
 const passwordToggle = authForm.querySelector(".auth-toggle");
 const passwordInputs = passwordToggle.getAttribute("aria-controls").split(" ")
   .map((id) => document.getElementById(id));
-const fieldInputs = [...authForm.querySelectorAll(".auth-field input")];
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const missingMessages = {
   name: "Shkruaj emrin dhe mbiemrin.",
   email: "Shkruaj adresën e emailit.",
+  faculty: "Zgjidh fakultetin.",
+  role: "Zgjidh nëse je student apo staf.",
   password: "Shkruaj fjalëkalimin.",
   confirm: "Shkruaj fjalëkalimin edhe një herë.",
+  terms: "Duhet ta pranosh këtë për të krijuar llogari.",
 };
 
 // Our own messages replace the browser's validation popups.
+// Each .auth-field holds one field; the role field has two radio buttons.
 authForm.noValidate = true;
-for (const input of fieldInputs) {
+const formFields = [...authForm.querySelectorAll(".auth-field")].map((container) => {
+  const inputs = [...container.querySelectorAll("input, select")];
   const error = document.createElement("p");
   error.className = "auth-error";
-  error.id = `${input.id}-error`;
-  input.closest(".auth-field").append(error);
-  const describedBy = input.getAttribute("aria-describedby");
-  input.setAttribute("aria-describedby", describedBy ? `${describedBy} ${error.id}` : error.id);
-}
+  error.id = `${inputs[0].id}-error`;
+  container.append(error);
+  for (const input of inputs) {
+    const describedBy = input.getAttribute("aria-describedby");
+    input.setAttribute("aria-describedby", describedBy ? `${describedBy} ${error.id}` : error.id);
+  }
+  return { name: inputs[0].name, inputs, error };
+});
 
 function showStatus(element, message, state = "info") {
   element.textContent = message;
@@ -46,40 +53,53 @@ passwordToggle.addEventListener("click", () => {
   updatePasswordVisibility(passwordInputs[0].type === "password");
 });
 
-function fieldError(input) {
-  const isPassword = passwordInputs.includes(input);
-  const value = isPassword ? input.value : input.value.trim();
-  if (!value) {
-    return missingMessages[input.name];
+function fieldValue(field) {
+  const [input] = field.inputs;
+  if (input.type === "checkbox") {
+    return input.checked ? "on" : "";
   }
-  if (input.name === "email" && !emailPattern.test(value)) {
+  if (input.type === "radio") {
+    return field.inputs.find((radio) => radio.checked)?.value || "";
+  }
+  return passwordInputs.includes(input) ? input.value : input.value.trim();
+}
+
+function fieldError(field) {
+  const value = fieldValue(field);
+  const minLength = field.inputs[0].minLength;
+  if (!value) {
+    return missingMessages[field.name];
+  }
+  if (field.name === "email" && !emailPattern.test(value)) {
     return "Shkruaj një adresë emaili të vlefshme, p.sh. emri@shembull.com.";
   }
-  if (input.minLength > 0 && value.length < input.minLength) {
-    return `Duhet të ketë të paktën ${input.minLength} karaktere.`;
+  if (minLength > 0 && value.length < minLength) {
+    return `Duhet të ketë të paktën ${minLength} karaktere.`;
   }
-  if (input.name === "confirm" && value !== passwordInputs[0].value) {
+  if (field.name === "confirm" && value !== passwordInputs[0].value) {
     return "Fjalëkalimet nuk përputhen.";
   }
   return "";
 }
 
-function showFieldError(input, message) {
-  document.getElementById(`${input.id}-error`).textContent = message;
-  if (message) {
-    input.setAttribute("aria-invalid", "true");
-  } else {
-    input.removeAttribute("aria-invalid");
+function showFieldError(field, message) {
+  field.error.textContent = message;
+  for (const input of field.inputs) {
+    if (message) {
+      input.setAttribute("aria-invalid", "true");
+    } else {
+      input.removeAttribute("aria-invalid");
+    }
   }
 }
 
 function validateForm() {
   let firstInvalid = null;
-  for (const input of fieldInputs) {
-    const message = fieldError(input);
-    showFieldError(input, message);
+  for (const field of formFields) {
+    const message = fieldError(field);
+    showFieldError(field, message);
     if (message && !firstInvalid) {
-      firstInvalid = input;
+      firstInvalid = field.inputs[0];
     }
   }
   firstInvalid?.focus();
@@ -89,9 +109,9 @@ function validateForm() {
 authForm.addEventListener("input", () => {
   showStatus(authStatus, "");
   // Update errors that are already shown, so they disappear once fixed.
-  for (const input of fieldInputs) {
-    if (input.hasAttribute("aria-invalid")) {
-      showFieldError(input, fieldError(input));
+  for (const field of formFields) {
+    if (field.inputs[0].hasAttribute("aria-invalid")) {
+      showFieldError(field, fieldError(field));
     }
   }
 });
@@ -104,6 +124,10 @@ authForm.addEventListener("submit", async (event) => {
 
   const fields = Object.fromEntries(new FormData(authForm));
   delete fields.confirm;
+  if (isRegistration) {
+    // A checked box is sent as "on"; the server expects true.
+    fields.terms = authForm.elements.terms.checked;
+  }
   authSubmit.disabled = true;
   showStatus(authStatus, isRegistration ? "Po krijohet llogaria…" : "Po kontrollohen të dhënat…");
 
