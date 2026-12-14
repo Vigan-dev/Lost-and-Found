@@ -88,6 +88,21 @@
   font: inherit;
 }
 
+.auth-field input[aria-invalid="true"] {
+  border-color: var(--auth-error);
+}
+
+.auth-error {
+  margin: 0;
+  color: var(--auth-error);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-error:empty {
+  display: none;
+}
+
 .auth-password {
   display: flex;
   align-items: stretch;

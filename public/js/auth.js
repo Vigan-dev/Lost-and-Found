@@ -6,6 +6,25 @@ const authSubmit = authForm.querySelector('button[type="submit"]');
 const passwordToggle = authForm.querySelector(".auth-toggle");
 const passwordInputs = passwordToggle.getAttribute("aria-controls").split(" ")
   .map((id) => document.getElementById(id));
+const fieldInputs = [...authForm.querySelectorAll(".auth-field input")];
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const missingMessages = {
+  name: "Shkruaj emrin dhe mbiemrin.",
+  email: "Shkruaj adresën e emailit.",
+  password: "Shkruaj fjalëkalimin.",
+  confirm: "Shkruaj fjalëkalimin edhe një herë.",
+};
+
+// Our own messages replace the browser's validation popups.
+authForm.noValidate = true;
+for (const input of fieldInputs) {
+  const error = document.createElement("p");
+  error.className = "auth-error";
+  error.id = `${input.id}-error`;
+  input.closest(".auth-field").append(error);
+  const describedBy = input.getAttribute("aria-describedby");
+  input.setAttribute("aria-describedby", describedBy ? `${describedBy} ${error.id}` : error.id);
+}
 
 function showStatus(element, message, state = "info") {
   element.textContent = message;
@@ -27,24 +46,59 @@ passwordToggle.addEventListener("click", () => {
   updatePasswordVisibility(passwordInputs[0].type === "password");
 });
 
-function checkConfirmation() {
-  if (!isRegistration) {
-    return;
+function fieldError(input) {
+  const isPassword = passwordInputs.includes(input);
+  const value = isPassword ? input.value : input.value.trim();
+  if (!value) {
+    return missingMessages[input.name];
   }
-  const [password, confirmation] = passwordInputs;
-  const mismatch = confirmation.value && confirmation.value !== password.value;
-  confirmation.setCustomValidity(mismatch ? "Fjalëkalimet nuk përputhen." : "");
+  if (input.name === "email" && !emailPattern.test(value)) {
+    return "Shkruaj një adresë emaili të vlefshme, p.sh. emri@shembull.com.";
+  }
+  if (input.minLength > 0 && value.length < input.minLength) {
+    return `Duhet të ketë të paktën ${input.minLength} karaktere.`;
+  }
+  if (input.name === "confirm" && value !== passwordInputs[0].value) {
+    return "Fjalëkalimet nuk përputhen.";
+  }
+  return "";
+}
+
+function showFieldError(input, message) {
+  document.getElementById(`${input.id}-error`).textContent = message;
+  if (message) {
+    input.setAttribute("aria-invalid", "true");
+  } else {
+    input.removeAttribute("aria-invalid");
+  }
+}
+
+function validateForm() {
+  let firstInvalid = null;
+  for (const input of fieldInputs) {
+    const message = fieldError(input);
+    showFieldError(input, message);
+    if (message && !firstInvalid) {
+      firstInvalid = input;
+    }
+  }
+  firstInvalid?.focus();
+  return !firstInvalid;
 }
 
 authForm.addEventListener("input", () => {
   showStatus(authStatus, "");
-  checkConfirmation();
+  // Update errors that are already shown, so they disappear once fixed.
+  for (const input of fieldInputs) {
+    if (input.hasAttribute("aria-invalid")) {
+      showFieldError(input, fieldError(input));
+    }
+  }
 });
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  checkConfirmation();
-  if (!authForm.reportValidity() || authSubmit.disabled) {
+  if (authSubmit.disabled || !validateForm()) {
     return;
   }
 

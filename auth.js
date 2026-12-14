@@ -101,8 +101,8 @@ router.post("/register", authLimit, async (request, response) => {
   if (address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
     return response.status(400).json({ message: "Shkruaj një adresë emaili të vlefshme." });
   }
-  if (typeof password !== "string" || password.length < 15 || password.length > 128) {
-    return response.status(400).json({ message: "Fjalëkalimi duhet të ketë nga 15 deri në 128 karaktere." });
+  if (typeof password !== "string" || password.length < 6 || password.length > 128) {
+    return response.status(400).json({ message: "Fjalëkalimi duhet të ketë nga 6 deri në 128 karaktere." });
   }
 
   const salt = randomBytes(16).toString("hex");
