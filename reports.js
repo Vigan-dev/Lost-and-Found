@@ -46,13 +46,19 @@ const findPhoto = database.prepare(`
   SELECT mime_type, content FROM report_photos WHERE report_id = ?
 `);
 
-const listReports = database.prepare(`
+// The list and the detail endpoint return the same public fields.
+const publicReportQuery = `
   SELECT reports.id, reports.type, reports.title, reports.location,
     reports.incident_date AS date, reports.description, reports.created_at,
     users.name AS reporter, report_photos.report_id IS NOT NULL AS has_photo
   FROM reports
   JOIN users ON users.id = reports.owner_id
   LEFT JOIN report_photos ON report_photos.report_id = reports.id
+`;
+
+const findReport = database.prepare(`${publicReportQuery} WHERE reports.id = ?`);
+
+const listReports = database.prepare(`${publicReportQuery}
   WHERE (:type IS NULL OR reports.type = :type)
     AND (:search IS NULL
       OR reports.title LIKE :search ESCAPE '\\'
@@ -148,7 +154,7 @@ function readListQuery(query) {
 }
 
 function readReportId(value) {
-  const id = Number(value);
+  const id = /^[1-9]\d*$/.test(value) ? Number(value) : 0;
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
@@ -243,6 +249,17 @@ router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, re
   }
 
   response.status(409).json({ message: "Kjo kërkesë është përdorur për një raportim tjetër. Rifresko faqen dhe provo përsëri." });
+});
+
+router.get("/:id", (request, response) => {
+  const id = readReportId(request.params.id);
+  const report = id ? findReport.get(id) : null;
+  if (!report) {
+    return response.status(404).json({ message: "Ky njoftim nuk u gjet." });
+  }
+
+  response.set("Cache-Control", "no-cache");
+  response.json(publicReport(report));
 });
 
 router.get("/:id/foto", (request, response) => {
