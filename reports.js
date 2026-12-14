@@ -42,11 +42,23 @@ const insertPhoto = database.prepare(`
   INSERT INTO report_photos (report_id, mime_type, content) VALUES (?, ?, ?)
 `);
 
-const findOwnedPhoto = database.prepare(`
-  SELECT report_photos.mime_type, report_photos.content
-  FROM report_photos
-  JOIN reports ON reports.id = report_photos.report_id
-  WHERE reports.id = ? AND reports.owner_id = ?
+const findPhoto = database.prepare(`
+  SELECT mime_type, content FROM report_photos WHERE report_id = ?
+`);
+
+const listReports = database.prepare(`
+  SELECT reports.id, reports.type, reports.title, reports.location,
+    reports.incident_date AS date, reports.description, reports.created_at,
+    users.name AS reporter, report_photos.report_id IS NOT NULL AS has_photo
+  FROM reports
+  JOIN users ON users.id = reports.owner_id
+  LEFT JOIN report_photos ON report_photos.report_id = reports.id
+  WHERE (:type IS NULL OR reports.type = :type)
+    AND (:search IS NULL
+      OR reports.title LIKE :search ESCAPE '\\'
+      OR reports.description LIKE :search ESCAPE '\\')
+  ORDER BY reports.created_at DESC, reports.id DESC
+  LIMIT :limit OFFSET :offset
 `);
 
 const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -54,6 +66,8 @@ const maxPhotoBytes = 5 * 1024 * 1024;
 const maxEncodedPhoto = Math.ceil(maxPhotoBytes / 3) * 4;
 const pngHeader = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const jpegHeader = Buffer.from([255, 216, 255]);
+const pageSize = 12;
+const maxPage = 1000;
 
 function reportText(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -90,7 +104,52 @@ function photoMimeType(bytes) {
 }
 
 function reportResult(id, hasPhoto) {
-  return hasPhoto ? { id, photoUrl: `/api/njoftimet/${id}/foto` } : { id };
+  return hasPhoto ? { id, photoUrl: photoUrl(id) } : { id };
+}
+
+function photoUrl(id) {
+  return `/api/njoftimet/${id}/foto`;
+}
+
+function publicReport(row) {
+  const report = {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    location: row.location,
+    date: row.date,
+    description: row.description,
+    createdAt: `${row.created_at.replace(" ", "T")}Z`,
+    reporter: row.reporter.split(/\s+/)[0],
+  };
+  return row.has_photo ? { ...report, photoUrl: photoUrl(row.id) } : report;
+}
+
+function readListQuery(query) {
+  const { lloji, q, faqja } = query;
+  if (lloji !== undefined && lloji !== "lost" && lloji !== "found") {
+    return null;
+  }
+  if (q !== undefined && (typeof q !== "string" || q.length > 100)) {
+    return null;
+  }
+  const page = faqja === undefined ? 1 : Number(faqja);
+  if ((faqja !== undefined && typeof faqja !== "string") || !Number.isSafeInteger(page)
+    || page < 1 || page > maxPage) {
+    return null;
+  }
+
+  const text = q?.trim();
+  return {
+    type: lloji ?? null,
+    search: text ? `%${text.replace(/[\\%_]/g, "\\$&")}%` : null,
+    page,
+  };
+}
+
+function readReportId(value) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 function requireReportUser(request, response, next) {
@@ -104,6 +163,26 @@ function requireReportUser(request, response, next) {
 }
 
 const router = express.Router();
+
+router.get("/", (request, response) => {
+  const filters = readListQuery(request.query);
+  if (!filters) {
+    return response.status(400).json({ message: "Filtrat e kërkimit nuk janë të vlefshëm." });
+  }
+
+  const rows = listReports.all({
+    type: filters.type,
+    search: filters.search,
+    limit: pageSize + 1,
+    offset: (filters.page - 1) * pageSize,
+  });
+  response.set("Cache-Control", "no-cache");
+  response.json({
+    items: rows.slice(0, pageSize).map(publicReport),
+    page: filters.page,
+    hasMore: rows.length > pageSize,
+  });
+});
 
 router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, response) => {
   const user = response.locals.reportUser;
@@ -166,15 +245,15 @@ router.post("/", requireReportUser, express.json({ limit: "7mb" }), (request, re
   response.status(409).json({ message: "Kjo kërkesë është përdorur për një raportim tjetër. Rifresko faqen dhe provo përsëri." });
 });
 
-router.get("/:id/foto", requireReportUser, (request, response) => {
-  const id = Number(request.params.id);
-  const photo = Number.isSafeInteger(id) && id > 0
-    ? findOwnedPhoto.get(id, response.locals.reportUser.id) : null;
+router.get("/:id/foto", (request, response) => {
+  const id = readReportId(request.params.id);
+  const photo = id ? findPhoto.get(id) : null;
   if (!photo) {
     return response.sendStatus(404);
   }
 
   response.set({
+    "Cache-Control": "no-cache",
     "X-Content-Type-Options": "nosniff",
     "Cross-Origin-Resource-Policy": "same-origin",
   });
