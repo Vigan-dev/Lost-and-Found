@@ -36,50 +36,58 @@
       </div>
     </header>
     <main id="permbajtja" class="site-shell page-layout" tabindex="-1">
-      <header class="page-heading notices-heading">
-        <div>
-          <h1>Njoftimet</h1>
-          <p>Sendet e humbura dhe të gjetura në fakultet.</p>
-        </div>
-        <a class="button button-primary" href="raporto.html">Raporto një send</a>
-      </header>
-      <aside class="notices-tools" aria-label="Kërkimi dhe filtrat">
-        <form id="notice-filters" role="search">
-          <div class="notice-search">
-            <label for="notice-query">Kërko njoftime</label>
-            <div class="notice-search-controls">
-              <input id="notice-query" name="q" type="search" maxlength="100" placeholder="Emri ose përshkrimi i sendit">
-              <button class="button button-primary" type="submit">Kërko</button>
-            </div>
+      <div id="notice-overview">
+        <header class="page-heading notices-heading">
+          <div>
+            <h1>Njoftimet</h1>
+            <p>Sendet e humbura dhe të gjetura në fakultet.</p>
           </div>
-          <div class="notice-category-filter">
-            <label for="notice-category-filter">Kategoria</label>
-            <select id="notice-category-filter" name="kategoria">
-              <option value="">Të gjitha kategoritë</option>
-            </select>
-          </div>
-          <fieldset class="notice-type-filter">
-            <legend>Lloji</legend>
-            <div class="notice-type-options">
-              <label><input type="radio" name="lloji" value="" checked><span>Të gjitha</span></label>
-              <label><input type="radio" name="lloji" value="lost"><span>Humbur</span></label>
-              <label><input type="radio" name="lloji" value="found"><span>Gjetur</span></label>
+          <a class="button button-primary" href="raporto.html">Raporto një send</a>
+        </header>
+        <aside class="notices-tools" aria-label="Kërkimi dhe filtrat">
+          <form id="notice-filters" role="search">
+            <div class="notice-search">
+              <label for="notice-query">Kërko njoftime</label>
+              <div class="notice-search-controls">
+                <input id="notice-query" name="q" type="search" maxlength="100" placeholder="Emri ose përshkrimi i sendit">
+                <button class="button button-primary" type="submit">Kërko</button>
+              </div>
             </div>
-          </fieldset>
-          <label class="notice-resolved-filter">
-            <input type="checkbox" name="statusi" value="resolved">
-            Shfaq të kthyerat
-          </label>
-        </form>
-      </aside>
+            <div class="notice-category-filter">
+              <label for="notice-category-filter">Kategoria</label>
+              <select id="notice-category-filter" name="kategoria">
+                <option value="">Të gjitha kategoritë</option>
+              </select>
+            </div>
+            <fieldset class="notice-type-filter">
+              <legend>Lloji</legend>
+              <div class="notice-type-options">
+                <label><input type="radio" name="lloji" value="" checked><span>Të gjitha</span></label>
+                <label><input type="radio" name="lloji" value="lost"><span>Humbur</span></label>
+                <label><input type="radio" name="lloji" value="found"><span>Gjetur</span></label>
+              </div>
+            </fieldset>
+            <label class="notice-resolved-filter">
+              <input type="checkbox" name="statusi" value="resolved">
+              Shfaq të kthyerat
+            </label>
+          </form>
+        </aside>
+        <section class="notice-results" aria-label="Rezultatet e njoftimeve">
+          <p id="notice-status" class="notice-status" role="status"></p>
+          <div id="notice-list" class="notice-list"></div>
+          <div class="notice-actions">
+            <button id="notice-more" class="button" type="button" hidden>Më shumë</button>
+            <button id="notice-retry" class="button" type="button" hidden>Provo sërish</button>
+          </div>
+        </section>
+      </div>
       <noscript><p>Aktivizo JavaScript-in për të shfaqur njoftimet.</p></noscript>
-      <section class="notice-results" aria-label="Rezultatet e njoftimeve">
-        <p id="notice-status" class="notice-status" role="status"></p>
-        <div id="notice-list" class="notice-list"></div>
-        <div class="notice-actions">
-          <button id="notice-more" class="button" type="button" hidden>Më shumë</button>
-          <button id="notice-retry" class="button" type="button" hidden>Provo sërish</button>
-        </div>
+      <section id="notice-detail" class="notice-detail" aria-label="Detajet e njoftimit" hidden>
+        <a id="notice-back" class="text-link notice-back" href="njoftimet.html">Kthehu te njoftimet</a>
+        <p id="notice-detail-status" class="notice-status" role="status"></p>
+        <button id="notice-detail-retry" class="button button-primary notice-detail-retry" type="button" hidden>Provo sërish</button>
+        <div id="notice-detail-view"></div>
       </section>
       <template id="notice-template">
         <article class="notice-card">
@@ -90,12 +98,12 @@
                   <span class="notice-badge"></span>
                   <span class="notice-category"></span>
                 </div>
-                <h2></h2>
+                <h2><a class="notice-title notice-card-link"></a></h2>
                 <p class="notice-description"></p>
               </div>
-              <a class="notice-photo-link" target="_blank" rel="noopener" hidden>
+              <div class="notice-photo notice-card-photo" hidden>
                 <img alt="" width="640" height="360" loading="lazy" decoding="async">
-              </a>
+              </div>
             </div>
             <dl class="notice-meta">
               <div>
@@ -111,6 +119,41 @@
                 <dd></dd>
               </div>
             </dl>
+          </div>
+        </article>
+      </template>
+      <template id="notice-detail-template">
+        <article class="notice-detail-card">
+          <header>
+            <div class="notice-card-labels">
+              <span class="notice-badge"></span>
+              <span class="notice-category"></span>
+              <span class="notice-detail-state"></span>
+            </div>
+            <h1 class="notice-title"></h1>
+          </header>
+          <div class="notice-detail-layout">
+            <a class="notice-photo notice-detail-photo" target="_blank" rel="noopener" hidden>
+              <img alt="" decoding="async">
+            </a>
+            <div class="notice-detail-copy">
+              <h2>Përshkrimi</h2>
+              <p class="notice-description"></p>
+              <dl class="notice-meta">
+                <div>
+                  <dt>Vendi</dt>
+                  <dd class="notice-location"></dd>
+                </div>
+                <div>
+                  <dt>Data</dt>
+                  <dd><time></time></dd>
+                </div>
+                <div class="notice-reporter" hidden>
+                  <dt>Raportoi</dt>
+                  <dd></dd>
+                </div>
+              </dl>
+            </div>
           </div>
         </article>
       </template>
